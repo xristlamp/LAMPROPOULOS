@@ -39,13 +39,13 @@ def quiz_solution(ns, title, rows, foot, row_h=621792):
     return s
 
 PROMPT = re.compile(r"^[A-Z]:\\[^>]*>")
-def cmd_src(src):
-    """οι γραμμές χωρίς » είναι εντολές: παίρνουν μπροστά «> », εκτός αν έχουν ήδη ολόκληρο το prompt"""
-    return "\n".join(l if l.startswith("»") or not l or PROMPT.match(l) else "> " + l for l in src.strip("\n").split("\n"))
+def cmd_src(src, pre="> "):
+    """οι γραμμές χωρίς » είναι εντολές: παίρνουν μπροστά «> » (ή «$ » στο Linux), εκτός αν έχουν ήδη ολόκληρο το prompt"""
+    return "\n".join(l if l.startswith("»") or not l or PROMPT.match(l) else pre + l for l in src.strip("\n").split("\n"))
 
-def term_solution(left, right, foot, size=9, kicker=None, names=None):
+def term_solution(left, right, foot, size=9, kicker=None, names=None, pre="> "):
     """λύση ασκήσεων τερματικού: (αρ., εντολές και έξοδος, απαντήσεις) αριστερά και δεξιά.
-    Χωρίς right: ο κώδικας αριστερά, οι απαντήσεις δεξιά.
+    Χωρίς right: ο κώδικας αριστερά, οι απαντήσεις δεξιά. pre: «$ » για το τερματικό του Linux.
     kicker / names: δικά σου ονόματα αντί για «ΛΥΣΗ ΑΣΚΗΣΗΣ N» / «άσκηση N» (π.χ. τα κεφάλαια ενός παιχνιδιού)."""
     ns = [left[0]] + ([right[0]] if right else [])
     mark_sol(ns)
@@ -54,11 +54,11 @@ def term_solution(left, right, foot, size=9, kicker=None, names=None):
     nm = names or [(f"ΑΣΚΗΣΗ {n}", f"Απαντήσεις άσκησης {n}") for n in ns]
     if right:
         for k, ((n, src, ans), x, w) in enumerate(((left, COL_L, COL_W), (right, COL_R, COL_RW))):
-            b = code(s, x, TOP, w, cmd_src(src), size=size, tag=f"{nm[k][0]} · ΕΝΤΟΛΕΣ ΚΑΙ ΕΞΟΔΟΣ")
+            b = code(s, x, TOP, w, cmd_src(src, pre), size=size, tag=f"{nm[k][0]} · ΕΝΤΟΛΕΣ ΚΑΙ ΕΞΟΔΟΣ")
             card(s, x, b + 137160, w, nm[k][1], ans, tone="gold", size=10.5)
     else:
         n, src, ans = left
-        code(s, COL_L, TOP, COL_W, cmd_src(src), size=size, tag=f"{nm[0][0]} · ΕΝΤΟΛΕΣ ΚΑΙ ΕΞΟΔΟΣ")
+        code(s, COL_L, TOP, COL_W, cmd_src(src, pre), size=size, tag=f"{nm[0][0]} · ΕΝΤΟΛΕΣ ΚΑΙ ΕΞΟΔΟΣ")
         card(s, COL_R, TOP + 283464, COL_RW, nm[0][1], ans, tone="gold", size=11)
     footer(s, "ΘΥΜΗΣΟΥ", foot)
     return s
