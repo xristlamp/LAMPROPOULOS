@@ -3859,7 +3859,7 @@
             { t: "Σώσε τη VM: επαναφορά στο snapshot και σύνδεση", hint: "Machine → Power Off → στο Manager: 📸 Snapshots → «Πριν το πείραμα» → Restore → ▶ Start → owl.", check: function (st) { return st.flags.restored && st.flags.loginAfterRestore; } }
           ],
           asks: [
-            { q: "Ποιον φάκελο του συστήματος σβήνει πρώτο το script;", a: ["/boot", "boot"] },
+            { q: "Ποιον φάκελο σβήνει πρώτο το script; (άνοιξέ το με «Εμφάνιση», όχι «Εκτέλεση»)", a: ["/boot", "boot"] },
             { q: "Υπάρχει το ergasia.txt μετά την επαναφορά; (ναι / όχι)", a: ["οχι", "oxi", "no"] },
             { q: "Άρα, είναι το snapshot αντίγραφο ασφαλείας; (ναι / όχι)", a: ["οχι", "oxi", "no"] }
           ] },
