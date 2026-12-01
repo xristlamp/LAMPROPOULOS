@@ -2654,54 +2654,10 @@
   }
   function withUser(s, n) { var prev = s.as; s.as = "root"; LNX.adduser(s, [n]); s.as = prev; }
   function newUser(s) { var us = lUsers(s); return Object.keys(us).filter(function (k) { return k !== "root" && k !== USER; })[0]; }
-  // η καταγραφή μιας παρτίδας του Kastro (Εργαστήριο 9): 40 γραμμές, 3 ERROR, ο «boss» σε 2 γραμμές
-  var KLOG = (function () {
-    var ev = ["INFO Kastro v0.9 ξεκίνησε", "INFO Ανάλυση οθόνης 1280x720", "INFO Φόρτωση επιπέδου 1", "INFO Ο ήρωας ξεκινά με 3 ζωές", "INFO Μάζεψε νόμισμα (+10)",
-      "INFO Μάζεψε νόμισμα (+10)", "WARN Χαμηλά FPS: 24", "INFO Πέρασε το επίπεδο 1 (σκορ 820)", "INFO Φόρτωση επιπέδου 2", "INFO Μάζεψε κλειδί",
-      "INFO Άνοιξε η πόρτα του κάστρου", "WARN Ο ήχος jump.wav άργησε 300 ms", "ERROR Δεν βρέθηκε το αρχείο level2_music.mp3", "INFO Συνέχεια χωρίς μουσική", "INFO Μάζεψε νόμισμα (+10)",
-      "INFO Ο ήρωας έχασε μία ζωή (μένουν 2)", "INFO Πέρασε το επίπεδο 2 (σκορ 2140)", "INFO Φόρτωση επιπέδου 3", "INFO Μάζεψε ασπίδα", "WARN Χαμηλά FPS: 21",
-      "INFO Ο Boss εμφανίστηκε στο επίπεδο 3", "INFO Μάζεψε νόμισμα (+10)", "INFO Ο ήρωας έχασε μία ζωή (μένει 1)", "INFO Μάζεψε ζωή (+1)", "INFO Χτύπημα στον δράκο (-20)",
-      "INFO Χτύπημα στον δράκο (-20)", "WARN Η μνήμη έφτασε στο 85%", "ERROR Λείπει η εικόνα boss_attack.png", "INFO Χτύπημα στον δράκο (-20)", "INFO Χτύπημα στον δράκο (-20)",
-      "INFO Ο δράκος νικήθηκε!", "INFO Μάζεψε θησαυρό (+1000)", "INFO Αποθήκευση παιχνιδιού", "ERROR Αποτυχία αποθήκευσης: Permission denied (save/slot1.dat)", "INFO Αποθήκευση στο save/slot2.dat",
-      "INFO Πέρασε το επίπεδο 3 (σκορ 3980)", "INFO Μπόνους χρόνου (+210)", "INFO Μάζεψε νόμισμα (+10)", "INFO Μάζεψε νόμισμα (+10)", "INFO Τέλος παιχνιδιού: σκορ 4210"];
-    return ev.map(function (e, i) { var t = 18 * 3600 + 2 * 60 + i * 13; return two(Math.floor(t / 3600)) + ":" + two(Math.floor(t / 60) % 60) + ":" + two(t % 60) + " " + e; }).join("\n") + "\n";
-  })();
-  // η VM του Εργαστηρίου 9: η καταγραφή στο Documents και οι εικόνες του Kastro στο Pictures/kastro
-  function lab9(s) {
-    vmSetup(s);
-    var h = at(s, s.home).n;
-    h.c.Documents.c["kastro_log.txt"] = F(KLOG);
-    h.c.Pictures.c.kastro = D({ "hero.png": F("", 52480), "castle.png": F("", 131072), "door.png": F("", 20480) });
-  }
 
-  // ---------- η αποστολή Tux (Εργαστήριο 8): η VM δοκιμών της Pixel Owl, όπως είναι στην αρχή του κεφαλαίου ch ----------
-  function tux(s, ch) {
-    vmSetup(s);
-    var h = at(s, s.home).n;
-    h.c.Desktop.c["SIMEIOMA.txt"] = F("Γεια σας! Είμαι η VM δοκιμών της Pixel Owl.\nΜε έστησε ο Άρης και έφυγε για διακοπές.\nΘέλετε τον κωδικό του φακέλου KastroOnline; Πρώτα γνωρίστε με:\n 1. Ποιο λειτουργικό είμαι; cat /etc/os-release\n 2. Στο Linux τα σημαντικά κρύβονται σε αρχεία που ξεκινούν με τελεία.\n    Ψάξτε στο σπίτι μου (~).\n");
-    h.c[".kleidi"] = F("Μπράβο! Βρήκατε το κρυφό αρχείο.\nΚομμάτι 1 του κωδικού: TUX\nΚομμάτι 2 = ο αριθμός ΠΡΙΝ την τελεία στο VERSION_ID του Ubuntu.\n");
-    h.c.Documents.c["aitima_IT.txt"] = F("ΑΙΤΗΜΑ ΠΡΟΣ ΤΟ IT · από τον Άρη\nΝέα VM για το Kastro Online:\n - Ubuntu 24.04 LTS\n - 4 επεξεργαστές\n - 4096 MB RAM\n - δίσκος 25 GB\nΚομμάτι 3 = πόσους επεξεργαστές βλέπει ΠΡΑΓΜΑΤΙΚΑ η VM (όχι όσους ζήτησα!).\n");
-    var ko = D({ "README.txt": F("Kastro Online · κλειδωμένο μέχρι να περάσει η VM τον έλεγχο.\n") });
-    ko.mode = oct("700");
-    h.c.KastroOnline = ko;
-    print(s, T("🐧 Αποστολή Tux · Κεφάλαιο " + ch + ": " + ["διαβάστε το σημείωμα στο Desktop.", "συγκρίνετε το αίτημα με το πραγματικό υλικό.", "πραγματική ή εικονική μηχανή;", "η κάρτα της VM."][ch - 1]));
-    print(s, "");
-  }
-  // ---------- το κυνήγι του bug (Εργαστήριο 9): τα ίχνη του Άρη σε όλο το δέντρο ----------
-  var BUG_LOG = (function () { var l = KLOG.replace(/\n$/, "").split("\n"); l.splice(20, 0, "18:06:14 DEBUG Σημείωμα του Άρη: κομμάτι 2 = EP · τις εικόνες τις έκρυψα κάπου στα Downloads"); return l.join("\n") + "\n"; })();
-  function bug(s, ch) {
-    vmSetup(s);
-    var h = at(s, s.home).n;
-    h.c.Desktop.c["SIMEIOMA.txt"] = F("ΒΟΗΘΕΙΑ! Χθες το Kastro 2 κράσαρε 3 φορές και χάθηκαν οι εικόνες του.\nΆφησα ίχνη σε όλο το δέντρο, με απόλυτες διαδρομές (όπως πρέπει).\nΠρώτο ίχνος: στον φάκελο με τα προσωρινά αρχεία ΟΛΩΝ των χρηστών.\nΠροσοχή: εδώ τα κρυφά αρχεία ξεκινούν με τελεία.\n- Άρης\n");
-    s.root.c.tmp.c[".ixnos"] = F("Κομμάτι 1 του κωδικού: GR\nΔεύτερο ίχνος: το log της χθεσινής παρτίδας είναι εκεί όπου μένουν\nτα αρχεία που αλλάζουν συνέχεια (log), στον φάκελο pixelowl.\n");
-    s.root.c.tmp.c["systemd-private-3f9a"] = D();
-    s.root.c["var"].c.log.c.pixelowl = D({ "kastro_log.txt": F(BUG_LOG) });
-    if (ch <= 4) h.c.Downloads.c.palia = D({ backup: D({ "eikones_kastro": D({ "boss_attack.png": F("", 61440), "hero.png": F("", 52480), "castle.png": F("", 131072), "door.png": F("", 20480) }) }) });
-    if (ch >= 5) h.c.kastro2 = D({ src: D({ "main.js": F("") }), docs: D(), assets: D({ "boss_attack.png": F("", 61440), "hero.png": F("", 52480), "kastro.png": F("", 131072), "door.png": F("", 20480) }) });
-    print(s, T("🐞 Κυνήγι του bug · Κεφάλαιο " + ch + ": " + ["διαβάστε το σημείωμα στο Desktop.", "το μεγάλο log.", "οι χαμένες εικόνες.", "το Kastro 2.", "η αναφορά."][ch - 1]));
-    print(s, "");
-  }
-
+  // ---------- η προσομοίωση VM (Εργαστήρια 8 και 9) ----------
+  function vmInst(st) { return st.vms.filter(function (v) { return v.phase === "installed" && v.acct && v.acct.user !== "vboxuser"; })[0] || st.vms.filter(function (v) { return v.phase === "installed"; })[0]; }
+  function vmNamed(st, re) { return st.vms.filter(function (v) { return re.test(v.name); })[0]; }
   // από notepad / calc / mspaint: το πρώτο (dir = 1) ή το τελευταίο (dir = -1) που άνοιξε
   function firstLast(s, dir) {
     var l = s.procs.list.filter(function (p) { return /^(notepad|calculatorapp|mspaint)\.exe$/i.test(p.name); }).sort(function (a, b) { return (a.pid - b.pid) * dir; });
@@ -3860,7 +3816,7 @@
       ]
     },
     {
-      id: "e8", num: 8, title: "VirtualBox και εγκατάσταση Ubuntu", short: "VirtualBox · Ubuntu", date: "2026-12-08",
+      id: "e8", num: 8, title: "VirtualBox και Ubuntu (προσομοίωση)", short: "VirtualBox · Ubuntu", date: "2026-12-08",
       ex: [
         { id: "e8a", type: "quiz", tag: "Εύκολο", title: "Host, guest και hypervisor",
           desc: "Μια εικονική μηχανή (VM) είναι ένας «υπολογιστής μέσα στον υπολογιστή». Αντιστοίχισε κάθε περιγραφή με τον σωστό όρο.",
@@ -3874,153 +3830,62 @@
             { q: "Ένα αρχείο του host που η VM το βλέπει σαν σκληρό δίσκο", a: "εικονικός δίσκος (VDI)" },
             { q: "Η «φωτογραφία» της VM σε μια στιγμή, για να γυρίσεις εκεί αργότερα", a: "snapshot" }
           ] },
-        { id: "e8b", type: "quiz", tag: "Εύκολο", title: "Linux, πυρήνας και διανομές",
-          desc: "Το Linux είναι μόνο ο πυρήνας. Μια διανομή = πυρήνας + προγράμματα + γραφικό περιβάλλον + τρόπος εγκατάστασης πακέτων.",
-          hint: "Linus Torvalds, 1991, εμπνευσμένο από το Unix. Το Ubuntu βασίζεται στο Debian. LTS = υποστήριξη 5 χρόνια.",
-          items: [
-            { q: "Ποιος έγραψε τον πυρήνα Linux και πότε;", opts: ["ο Linus Torvalds, το 1991", "ο Bill Gates, το 1985", "η Apple, το 2001"], a: "ο Linus Torvalds, το 1991" },
-            { q: "Από ποιο παλαιότερο ΛΣ «εμπνεύστηκε» το Linux;", opts: ["Unix", "MS-DOS", "Windows 95"], a: "Unix" },
-            { q: "Τι είναι ο πυρήνας (kernel);", opts: ["το κομμάτι του ΛΣ που μιλά απευθείας με το υλικό", "το γραφικό περιβάλλον", "ο browser"], a: "το κομμάτι του ΛΣ που μιλά απευθείας με το υλικό" },
-            { q: "Τι είναι το Ubuntu;", opts: ["διανομή Linux", "πυρήνας", "hypervisor"], a: "διανομή Linux" },
-            { q: "Σε ποια διανομή βασίζεται το Ubuntu;", opts: ["Debian", "Fedora", "Arch Linux"], a: "Debian" },
-            { q: "Ubuntu 24.04 LTS: τι σημαίνει το 24.04;", opts: ["κυκλοφόρησε τον Απρίλιο του 2024", "έχει 24 εκδόσεις", "θέλει 24 GB δίσκο"], a: "κυκλοφόρησε τον Απρίλιο του 2024" },
-            { q: "Και το LTS;", opts: ["Long Term Support: ενημερώσεις για 5 χρόνια", "η πιο ελαφριά έκδοση", "έκδοση μόνο για servers"], a: "Long Term Support: ενημερώσεις για 5 χρόνια" }
+        { id: "e8vm", type: "vm", preset: "fresh", tag: "Ο στόχος", title: "💻 Η πρώτη σου VM",
+          desc: "Ένας «υπολογιστής μέσα στον υπολογιστή», στο site: VirtualBox πάνω σε ένα παλιό PC του εργαστηρίου (8 GB RAM, 4 πυρήνες). Φτιάξε μια εικονική μηχανή, εγκατάστησε το Ubuntu και ετοίμασέ τη για δουλειά. Όλα με κλικ, όπως στο αληθινό VirtualBox.",
+          missions: [
+            { t: "Δες τι «υλικό» έχει ο host", hint: "Αριστερά, πάνω-πάνω: 🧰 Tools. Host = ο αληθινός υπολογιστής πάνω στον οποίο τρέχει το VirtualBox.", check: function (st) { return st.flags.hostSeen; } },
+            { t: "Νέα VM με το ISO του Ubuntu και «Skip Unattended Installation»", hint: "✨ New → όνομα (π.χ. Ubuntu) → ISO Image: ubuntu-24.04.1-desktop-amd64.iso → τσέκαρε Skip Unattended Installation.", check: function (st) { return st.vms.some(function (v) { return v.iso === "ubuntu" && v.skip; }); } },
+            { t: "RAM και επεξεργαστές στο «πράσινο»: τουλάχιστον 2048 MB, το πολύ τα μισά του host", hint: "4096 MB και 2 CPUs. Αν την έφτιαξες αλλιώς: ⚙️ Settings → System (με τη VM κλειστή).", check: function (st) { return st.vms.some(function (v) { return v.iso === "ubuntu" && v.ram >= 2048 && v.ram <= st.host.ram / 2 && v.cpus <= st.host.cpus / 2; }); } },
+            { t: "Δίσκος VDI τουλάχιστον 25 GB, δυναμικός", hint: "Create a Virtual Hard Disk Now · 25 GB · ΧΩΡΙΣ «Pre-allocate Full Size».", check: function (st) { return st.vms.some(function (v) { return v.disk >= 25 && !v.prealloc; }); } },
+            { t: "Εγκατάσταση του Ubuntu, βήμα-βήμα", hint: "▶ Start → Try or Install Ubuntu → Επόμενο σε κάθε βήμα. Στον δίσκο «Διαγραφή δίσκου»: σβήνει μόνο τον ΕΙΚΟΝΙΚΟ δίσκο. Γράψε κάπου τον κωδικό σου!", check: function (st) { return st.vms.some(function (v) { return v.phase === "installed" && v.acct && v.acct.user !== "vboxuser"; }); } },
+            { t: "Σύνδεση στο Ubuntu με τον χρήστη σου", hint: "Μετά την «Επανεκκίνηση τώρα»: ο κωδικός που έδωσες στο βήμα «Λογαριασμός».", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Guest Additions: η οθόνη να γεμίζει το παράθυρο", hint: "Στο παράθυρο της VM: Devices → Insert Guest Additions CD image… → Αρχεία → 💿 VBox_GAs → Εκτέλεση λογισμικού → κωδικός → επανεκκίνηση (μενού πάνω δεξιά).", check: function (st) { return st.vms.some(function (v) { return v.ga; }); } },
+            { t: "Κοινό πρόχειρο: Bidirectional", hint: "Στο παράθυρο της VM: Devices → Shared Clipboard → Bidirectional.", check: function (st) { return st.vms.some(function (v) { return v.ga && v.clip === "Bidirectional"; }); } },
+            { t: "Snapshot «Καθαρή εγκατάσταση»", hint: "Machine → Take Snapshot… (ή στο Manager: 📸 Snapshots → Take).", check: function (st) { return st.vms.some(function (v) { return v.phase === "installed" && v.snaps.some(function (s) { return /καθαρ/.test(norm(s.name)); }); }); } }
+          ],
+          asks: [
+            { q: "Πόση μνήμη δείχνει το Ubuntu (Ρυθμίσεις → Σχετικά), σε GiB;", a: function (st) { var v = vmInst(st); return v ? [window.VMSIM.api.gib(v.ram)] : []; } },
+            { q: "Πόσους επεξεργαστές βλέπει το Ubuntu; (το «× N»)", a: function (st) { var v = vmInst(st); return v ? [String(v.cpus)] : []; } },
+            { q: "Το «Μοντέλο υλικού» στα Σχετικά", a: [/virtualbox/] }
           ] },
-        { id: "e8c", type: "quiz", tag: "Εύκολο", title: "Ποια διανομή για ποιον;",
-          desc: "Δεν υπάρχει «η καλύτερη» διανομή, υπάρχει η κατάλληλη για κάθε χρήση. Διάλεξε για κάθε περίπτωση.",
-          hint: "Ubuntu: αρχάριοι, τεράστια κοινότητα. Mint: μοιάζει με Windows. Debian: σταθερότητα (servers). Fedora: τα πιο νέα, από τη Red Hat. Arch: τα στήνεις όλα μόνος σου.",
-          opts: ["Ubuntu", "Linux Mint", "Debian", "Fedora", "Arch Linux"],
-          items: [
-            { q: "Πρώτη φορά σε Linux, θέλω κάτι εύκολο με πολλή βοήθεια στο Internet", a: "Ubuntu" },
-            { q: "Έρχομαι από Windows και θέλω μενού που να θυμίζει την Έναρξη", a: "Linux Mint" },
-            { q: "Server που πρέπει να δουλεύει χρόνια χωρίς εκπλήξεις", a: "Debian" },
-            { q: "Θέλω τις πιο καινούργιες εκδόσεις λογισμικού· τη στηρίζει η Red Hat", a: "Fedora" },
-            { q: "Θέλω να στήσω μόνος μου κάθε κομμάτι, από τη γραμμή εντολών", a: "Arch Linux" },
-            { q: "Η διανομή που εγκαθιστούμε σήμερα στο VirtualBox", a: "Ubuntu" }
-          ] },
-        { id: "e8d", type: "quiz", tag: "Μέτριο", title: "Οι ρυθμίσεις της νέας VM",
-          desc: "Ο υπολογιστής του εργαστηρίου (host) έχει 8 GB RAM και 4 πυρήνες. Τι βάζεις σε κάθε βήμα του οδηγού «Νέα» (New) του VirtualBox;",
-          hint: "Ποτέ όλη τη RAM ή όλους τους πυρήνες: ο host χρειάζεται τους δικούς του. Ο δυναμικός δίσκος μεγαλώνει όσο γράφεις.",
-          items: [
-            { q: "Μνήμη (RAM) για το Ubuntu", opts: ["4096 MB", "8192 MB", "512 MB"], a: "4096 MB", why: "Μισή στον host, μισή στη VM. Με 8192 ο host μένει χωρίς μνήμη. Με 512 το Ubuntu δεν ξεκινά καν." },
-            { q: "Επεξεργαστές (CPUs)", opts: ["2", "4", "1"], a: "2", why: "Ποτέ όλους: ο host χρειάζεται τους δικούς του." },
-            { q: "Μέγεθος δίσκου", opts: ["25 GB", "5 GB", "500 GB"], a: "25 GB", why: "Το Ubuntu θέλει τουλάχιστον ~25 GB." },
-            { q: "Τύπος δίσκου", opts: ["VDI, δυναμικά εκχωρούμενος", "VDI, σταθερού μεγέθους", "χωρίς δίσκο"], a: "VDI, δυναμικά εκχωρούμενος" },
-            { q: "Πόσο χώρο πιάνει ΑΜΕΣΩΣ στον host ο δυναμικός δίσκος των 25 GB;", opts: ["σχεδόν τίποτα: μεγαλώνει όσο γράφεις", "25 GB αμέσως"], a: "σχεδόν τίποτα: μεγαλώνει όσο γράφεις" },
-            { q: "Τι είναι το αρχείο .iso;", opts: ["η «εικόνα» του DVD εγκατάστασης", "ο εικονικός δίσκος της VM", "ένα snapshot"], a: "η «εικόνα» του DVD εγκατάστασης" }
-          ] },
-        { id: "e8e", type: "quiz", tag: "Μέτριο", title: "Η εγκατάσταση βήμα-βήμα",
-          desc: "Βάλε στη σωστή σειρά τα βήματα, από το κουμπί «Νέα» μέχρι το πρώτο snapshot.",
-          hint: "Πρώτα φτιάχνεις τη VM (όνομα και ISO, RAM, δίσκο), μετά εγκαθιστάς το Ubuntu μέσα της, και στο τέλος Guest Additions και snapshot.",
-          opts: ["Νέα VM: όνομα, τύπος Linux, ISO", "RAM 4096 MB και 2 επεξεργαστές", "Δίσκος VDI 25 GB", "Εκκίνηση της VM: «Install Ubuntu»", "Γλώσσα, πληκτρολόγιο, «Διαγραφή δίσκου και εγκατάσταση»", "Χρήστης, κωδικός, ζώνη ώρας", "Επανεκκίνηση και πρώτη σύνδεση", "Guest Additions", "Snapshot «Καθαρή εγκατάσταση»"],
-          items: [
-            { q: "1ο βήμα", a: "Νέα VM: όνομα, τύπος Linux, ISO" }, { q: "2ο βήμα", a: "RAM 4096 MB και 2 επεξεργαστές" }, { q: "3ο βήμα", a: "Δίσκος VDI 25 GB" },
-            { q: "4ο βήμα", a: "Εκκίνηση της VM: «Install Ubuntu»" },
-            { q: "5ο βήμα", a: "Γλώσσα, πληκτρολόγιο, «Διαγραφή δίσκου και εγκατάσταση»", why: "Σβήνει μόνο τον ΕΙΚΟΝΙΚΟ δίσκο της VM (το .vdi), όχι τα Windows του host!" },
-            { q: "6ο βήμα", a: "Χρήστης, κωδικός, ζώνη ώρας" }, { q: "7ο βήμα", a: "Επανεκκίνηση και πρώτη σύνδεση" },
-            { q: "8ο βήμα", a: "Guest Additions" }, { q: "9ο βήμα", a: "Snapshot «Καθαρή εγκατάσταση»" }
-          ] },
-        { id: "e8f", type: "quiz", tag: "Εύκολο", title: "Guest Additions και snapshot",
-          desc: "Τα Guest Additions κάνουν τη VM να «δένει» με τον host. Το snapshot είναι το «κουμπί αναίρεσης» της VM.",
-          hint: "Host key = δεξί Ctrl. Πρόχειρο: Devices → Shared Clipboard → Bidirectional. Το snapshot ΔΕΝ είναι backup.",
-          items: [
-            { q: "Τι κερδίζεις με τα Guest Additions;", opts: ["οθόνη που ταιριάζει στο παράθυρο, κοινό πρόχειρο, σύρσιμο αρχείων", "περισσότερη RAM", "δωρεάν άδεια Windows"], a: "οθόνη που ταιριάζει στο παράθυρο, κοινό πρόχειρο, σύρσιμο αρχείων" },
-            { q: "Το ποντίκι «κόλλησε» μέσα στη VM. Ποιο πλήκτρο το ελευθερώνει;", opts: ["το δεξί Ctrl (Host key)", "Esc", "Alt + F4"], a: "το δεξί Ctrl (Host key)" },
-            { q: "Πού ενεργοποιείς το κοινό πρόχειρο;", opts: ["Devices → Shared Clipboard → Bidirectional", "File → Preferences", "μέσα στο Ubuntu, στις Ρυθμίσεις"], a: "Devices → Shared Clipboard → Bidirectional" },
-            { q: "Τι κρατά ένα snapshot;", opts: ["όλη την κατάσταση της VM εκείνη τη στιγμή", "μόνο τα αρχεία του Desktop", "μια εικόνα της οθόνης"], a: "όλη την κατάσταση της VM εκείνη τη στιγμή" },
-            { q: "Είναι το snapshot αντίγραφο ασφαλείας;", opts: ["όχι: αν χαλάσει ο δίσκος του host, χάνονται κι αυτά", "ναι, πάντα"], a: "όχι: αν χαλάσει ο δίσκος του host, χάνονται κι αυτά" },
-            { q: "Πότε παίρνεις snapshot;", opts: ["πριν από κάθε «επικίνδυνη» αλλαγή", "μία φορά τον χρόνο", "ποτέ, πιάνουν χώρο"], a: "πριν από κάθε «επικίνδυνη» αλλαγή" }
-          ] },
-        { id: "e8j", type: "quiz", tag: "Μέτριο", title: "Όταν κάτι δεν πάει καλά",
-          desc: "Τα συνηθισμένα προβλήματα της πρώτης VM. Ο τρόπος σκέψης του Εργαστηρίου 7: σύμπτωμα → αιτία → λύση.",
-          hint: "VT-x = εικονικοποίηση στο BIOS. No bootable medium = λείπει το ISO. Μικρή οθόνη = Guest Additions.",
-          opts: ["ενεργοποίηση εικονικοποίησης (VT-x / AMD-V) στο BIOS", "σύνδεση του ISO στον εικονικό οπτικό δίσκο", "εγκατάσταση των Guest Additions", "δεξί Ctrl", "λιγότερη RAM και λιγότεροι πυρήνες στη VM", "επαναφορά του snapshot"],
-          items: [
-            { q: "«VT-x is not available» και η VM δεν ξεκινά", a: "ενεργοποίηση εικονικοποίησης (VT-x / AMD-V) στο BIOS" },
-            { q: "«No bootable medium found!»", a: "σύνδεση του ISO στον εικονικό οπτικό δίσκο" },
-            { q: "Μικρή οθόνη που δεν αλλάζει μέγεθος με το παράθυρο", a: "εγκατάσταση των Guest Additions" },
-            { q: "Το ποντίκι δεν βγαίνει από το παράθυρο της VM", a: "δεξί Ctrl" },
-            { q: "Ο host «σέρνεται» μόλις ανοίξει η VM", a: "λιγότερη RAM και λιγότεροι πυρήνες στη VM" },
-            { q: "Άλλαξα κάτι στο Ubuntu και δεν ξεκινά πια", a: "επαναφορά του snapshot" }
-          ] },
-        { id: "e8game", type: "game", os: "linux", tag: "Ο στόχος", title: "🐧 Αποστολή Tux",
-          desc: "Το escape room του εργαστηρίου, σε ομάδες: 4 κεφάλαια στο Τερματικό της VM, ένας κωδικός, χρονόμετρο και πόντοι. Κάθε υπόδειξη κοστίζει 2 πόντους. Όταν τελειώσετε, δείξτε την οθόνη της νίκης στον εκπαιδευτή!",
-          brand: { ava: "🐧", sub: "αποστολή Tux", hero: "🐧", kick: "Escape room στο Τερματικό του Ubuntu", name: "ΑΠΟΣΤΟΛΗ TUX",
-            win: "Η VM ΠΕΡΑΣΕ ΤΟΝ ΕΛΕΓΧΟ!", winText: "«ανέκρινε» τη VM της Pixel Owl και ξεκλείδωσε το Kastro Online.", cheer: "🏆 Η VM πέρασε τον έλεγχο!" },
-          intro: ["Η Pixel Owl ετοιμάζει το Kastro Online, το πρώτο της παιχνίδι με server.", "Ο server θα τρέχει Linux. Για δοκιμές, ο Άρης έστησε μια εικονική μηχανή Ubuntu.",
-            "Μετά… έφυγε για διακοπές, χωρίς να γράψει τίποτα πουθενά.", "Τον φάκελο του παιχνιδιού τον κλείδωσε με κωδικό, κρυμμένο μέσα στη VM.",
-            "Η ομάδα σας πρέπει να «ανακρίνει» τη VM: τι σύστημα είναι, τι υλικό έχει, αν είναι αληθινή.", "Το μόνο σας εργαλείο: το Τερματικό του Ubuntu."],
-          code: /^tux\W*24\W*2\W*3$/, codeFormat: "κομμάτι 1 · κομμάτι 2 – κομμάτι 3 · κομμάτι 4",
-          chapters: [
-            { title: "Η γνωριμία", icon: "👋", setup: function (s) { tux(s, 1); },
-              story: "Η VM σάς «μιλά» μέσα από ένα σημείωμα στο Desktop. Μάθετε ποιο λειτουργικό είναι και βρείτε το κρυφό της αρχείο: εκεί είναι τα πρώτα κομμάτια του κωδικού.",
-              steps: [
-                { t: "Διαβάστε το σημείωμα στο Desktop", hint: ["cat Desktop/SIMEIOMA.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*simeioma/i); } },
-                { t: "Μάθετε ποιο λειτουργικό και ποια έκδοση είναι", hint: ["cat /etc/os-release"], check: function (s) { return s.ran.osrelease; } },
-                { t: "Δείτε ΚΑΙ τα κρυφά αρχεία του σπιτιού", hint: ["cd", "ls -a"], check: function (s) { return H(s, /^ls\s+-\w*a/); } },
-                { t: "Διαβάστε το κρυφό αρχείο", hint: ["cat .kleidi"], check: function (s) { return H(s, /^(cat|less)\s+(~\/)?\.kleidi/); } }
-              ],
-              asks: [
-                { q: "Κομμάτι 1 του κωδικού", a: ["tux"], piece: 0 },
-                { q: "Κομμάτι 2: ο αριθμός πριν την τελεία στο VERSION_ID", num: 24, piece: 1 },
-                { q: "Σε ποια διανομή βασίζεται το Ubuntu; (ID_LIKE)", a: ["debian"] }
-              ] },
-            { title: "Το ύποπτο υλικό", icon: "🧠", setup: function (s) { tux(s, 2); },
-              story: "Ο Άρης ζήτησε από το IT συγκεκριμένο «υλικό» για τη VM: το αίτημα είναι στα Documents. Ελέγξτε τι πήρε ΠΡΑΓΜΑΤΙΚΑ η VM. Κάτι δεν ταιριάζει…",
-              steps: [
-                { t: "Διαβάστε το αίτημα του Άρη", hint: ["cat Documents/aitima_IT.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*aitima/i); } },
-                { t: "Οι επεξεργαστές", hint: ["lscpu"], check: function (s) { return s.ran.lscpu; } },
-                { t: "Η μνήμη, σε Gi", hint: ["free -h"], check: function (s) { return H(s, /^free\s+-\w*h/); } },
-                { t: "Ο δίσκος, σε G", hint: ["df -h"], check: function (s) { return H(s, /^df\s+-\w*h/); } }
-              ],
-              asks: [
-                { q: "Κομμάτι 3: πόσους επεξεργαστές βλέπει ΠΡΑΓΜΑΤΙΚΑ η VM;", num: 2, piece: 2 },
-                { q: "Ποιο ΔΕΝ δόθηκε όπως ζητήθηκε; (επεξεργαστές / RAM / δίσκος)", a: [/επεξεργ|cpu|πυρην/] },
-                { q: "Πόση RAM βλέπει η VM (total, σε Gi);", num: 3.8 }
-              ] },
-            { title: "Αληθινή ή εικονική;", icon: "🕵️", setup: function (s) { tux(s, 3); },
-              story: "Η VM επιμένει ότι είναι «κανονικός» υπολογιστής. Αποδείξτε το αντίθετο με το ίδιο της το Τερματικό, και ελέγξτε αν δουλεύουν τα Guest Additions και το δίκτυο.",
-              steps: [
-                { t: "Δείτε την «ταυτότητα» του μηχανήματος", hint: ["hostnamectl"], check: function (s) { return s.ran.hostnamectl; } },
-                { t: "Ρωτήστε το ίδιο το σύστημα αν είναι εικονικό", hint: ["systemd-detect-virt"], check: function (s) { return s.ran["systemd-detect-virt"]; } },
-                { t: "Βρείτε τις διεργασίες των Guest Additions", hint: ["ps aux | grep VBox"], check: function (s) { return H(s, /^ps\b.*\|\s*grep\b.*vbox/i); } },
-                { t: "Δείτε τη διεύθυνση δικτύου", hint: ["ip a"], check: function (s) { return H(s, /^ip\s+a/); } }
-              ],
-              asks: [
-                { q: "Τι γράφει το hostnamectl στο Hardware Model;", a: ["virtualbox"] },
-                { q: "Κομμάτι 4: πόσες διεργασίες VBoxClient τρέχουν;", num: 3, piece: 3 },
-                { q: "Η διεύθυνση IPv4 της VM", a: ["10.0.2.15", "10.0.2.15/24"] }
-              ] },
-            { title: "Η κάρτα της VM", icon: "📇", setup: function (s) { tux(s, 4); },
-              story: "Τελευταίο: η Pixel Owl θέλει την «κάρτα» της VM στο Desktop, στο karta_vm.txt, με πέντε γραμμές: Διανομή:, RAM:, CPU:, Δίσκος:, Snapshot:. Γράψτε τις ΑΛΗΘΙΝΕΣ τιμές που βρήκατε, όχι όσα ζήτησε ο Άρης!",
-              steps: [
-                { t: "Πηγαίνετε στο Desktop", hint: ["cd ~/Desktop"], check: function (s) { return inDir(s, ["Desktop"]); } },
-                { t: "Γράψτε τις 5 γραμμές (η 1η με >, οι άλλες με >>)", hint: ['echo "Διανομή: Ubuntu 24.04 LTS" > karta_vm.txt', 'echo "RAM: 4096 MB" >> karta_vm.txt', 'echo "CPU: 2" >> karta_vm.txt', 'echo "Δίσκος: 25 GB" >> karta_vm.txt', 'echo "Snapshot: Καθαρή εγκατάσταση" >> karta_vm.txt'],
-                  check: function (s) { return keyLines(s, ["Desktop", "karta_vm.txt"], ["διανομη", "ram", "cpu", "δισκος", "snapshot"]); } },
-                { t: "Ελέγξτε ότι το CPU: λέει την αλήθεια", hint: ["cat karta_vm.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*karta_vm/) && fileLines(s, ["Desktop", "karta_vm.txt"]).some(function (l) { return /^\s*cpu\s*:\s*2\b/i.test(l); }); } }
-              ],
-              asks: [
-                { q: "Πόσες γραμμές έχει η κάρτα;", num: 5 },
-                { q: "Τι γράψατε στο CPU:;", num: 2 }
-              ] }
+        { id: "e8faults", type: "vm", preset: "faults", tag: "Μέτριο", title: "🔧 Σταθμοί βλαβών",
+          desc: "Τέσσερις VM του εργαστηρίου «δεν δουλεύουν». Για καθεμία: σύμπτωμα → αιτία → λύση, όπως ο τεχνικός του Εργαστηρίου 7. Ξεκίνα πάντα δοκιμάζοντας ▶ Start, για να δεις το σύμπτωμα.",
+          missions: [
+            { t: "Σταθμός 1: καμία VM δεν ξεκινά. Διάβασε το σφάλμα και διόρθωσέ το στο BIOS του host", hint: "Το σφάλμα λέει «VT-x is disabled in the BIOS». 🧰 Tools → Επανεκκίνηση στο BIOS → Intel Virtualization Technology → Enabled → F10.", check: function (st) { return st.flags.vtxError && st.host.vtx; } },
+            { t: "Σταθμός 2: «No bootable medium found!». Βάλε το ISO και φτάσε στο μενού εγκατάστασης", hint: "Machine → Power Off → ⚙️ Settings → Storage → Optical Drive: το ubuntu ISO → ▶ Start.", check: function (st) { var v = vmNamed(st, /Σταθμός 2/); return !!(st.flags.noMedia && v && v.state === "on" && v.isoIn && v.iso === "ubuntu" && v.screen !== "nomedia"); } },
+            { t: "Σταθμός 3: ο host «σέρνεται». Δώσε στη VM λογικούς πόρους και ξεκίνα τη", hint: "Power Off → ⚙️ Settings → System: το πολύ 4096 MB και 2 CPUs (στο πράσινο) → ▶ Start.", check: function (st) { var v = vmNamed(st, /Σταθμός 3/); return !!(v && v.state === "on" && v.ram <= st.host.ram / 2 && v.cpus <= st.host.cpus / 2); } },
+            { t: "Σταθμός 4: η VM του Άρη βγάζει «Kernel panic». Γύρνα την στο snapshot και ξεκίνα τη", hint: "Power Off → 📸 Snapshots → «Πριν το πείραμα» → Restore → ▶ Start.", check: function (st) { var v = vmNamed(st, /Σταθμός 4/); return !!(st.flags.sawPanic && st.flags.restored && v && v.state === "on" && !v.broken && (v.screen === "login" || v.screen === "desk")); } }
+          ],
+          asks: [
+            { q: "Σταθμός 1: ο κωδικός του σφάλματος για το VT-x (VERR_…)", a: [/verr_vmx_msr_all_vmx_disabled/] },
+            { q: "Σταθμός 3: πόση RAM (MB) είχε η VM στην αρχή;", num: 7168 },
+            { q: "Σταθμός 4: το όνομα του snapshot", a: [/πειραμα/] }
           ] }
       ]
     },
     {
-      id: "e9", num: 9, title: "Linux: γραφικό περιβάλλον, σύστημα αρχείων, βασικές εντολές", short: "Linux · bash", date: "2026-12-15",
+      id: "e9", num: 9, title: "Το Ubuntu με γραφικό περιβάλλον", short: "Ubuntu · GNOME", date: "2026-12-15",
       ex: [
-        { id: "e9a", type: "quiz", tag: "Εύκολο", title: "Windows ή GNOME;",
-          desc: "Το Ubuntu έχει γραφικό περιβάλλον GNOME. Για κάθε γνωστό κομμάτι των Windows, βρες το αντίστοιχο του Ubuntu.",
-          hint: "Το πλήκτρο Super (με το σήμα των Windows) ανοίγει τις Δραστηριότητες. Τερματικό: Ctrl + Alt + T.",
-          opts: ["Dock (η μπάρα αριστερά)", "Δραστηριότητες / πλήκτρο Super", "Αρχεία (Files)", "App Center", "Ρυθμίσεις (Settings)", "Παρακολούθηση συστήματος", "Τερματικό"],
-          items: [
-            { q: "Γραμμή εργασιών", a: "Dock (η μπάρα αριστερά)" },
-            { q: "Μενού Έναρξη", a: "Δραστηριότητες / πλήκτρο Super" },
-            { q: "Εξερεύνηση αρχείων", a: "Αρχεία (Files)" },
-            { q: "Microsoft Store", a: "App Center", why: "Στις παλιότερες εκδόσεις λεγόταν «Ubuntu Software»." },
-            { q: "Ρυθμίσεις / Πίνακας Ελέγχου", a: "Ρυθμίσεις (Settings)" },
-            { q: "Διαχείριση Εργασιών", a: "Παρακολούθηση συστήματος" },
-            { q: "Γραμμή εντολών (cmd)", a: "Τερματικό", why: "Ανοίγει με Ctrl + Alt + T." }
+        { id: "e9desk", type: "vm", preset: "desk", tag: "Ο στόχος", title: "🖥 Πρώτη μέρα στην Pixel Owl",
+          desc: "Πρώτη μέρα στη δουλειά: η Pixel Owl σού δίνει μια VM με Ubuntu. Στήσε τον σταθμό εργασίας σου μόνο με το γραφικό περιβάλλον (GNOME): Αρχεία, Ρυθμίσεις, App Center, Παρακολούθηση συστήματος. Ο κωδικός σου είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM «Ubuntu · Pixel Owl» και συνδέσου (κωδικός: owl)", hint: "Στο VirtualBox Manager: ▶ Start. Στην οθόνη σύνδεσης: owl και Enter.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Διάβασε τις ΟΔΗΓΙΕΣ στην Επιφάνεια εργασίας", hint: "📁 Αρχεία (στο Dock) → Επιφάνεια εργασίας → διπλό κλικ στο ODIGIES.txt.", check: function (st) { return st.flags["read_ODIGIES.txt"]; } },
+            { t: "Βρες μια εφαρμογή από τις Δραστηριότητες, με αναζήτηση", hint: "«Δραστηριότητες» πάνω αριστερά (ή το πλήκτρο Super ⊞) → γράψε π.χ. «ρυθ» → Enter.", check: function (st) { return !!st.flags.searchOpen; } },
+            { t: "Σκοτεινό θέμα για όλη την ομάδα", hint: "⚙️ Ρυθμίσεις → 🎨 Εμφάνιση → 🌙 Σκοτεινό.", check: function (st) { var v = st.vms[0]; return !!(v.guest && v.guest.dark); } },
+            { t: "Εγκατάστησε το GIMP και το Godot από το App Center", hint: "🛍️ App Center → Εγκατάσταση → ο κωδικός σου (owl). Το Ubuntu ζητά κωδικό γιατί εγκαθιστά για όλο το σύστημα.", check: function (st) { var g = st.vms[0].guest; return !!(g && g.apps.gimp && g.apps.godot); } },
+            { t: "Στα Έγγραφα: φάκελος Kastro2 με υποφακέλους assets και src", hint: "Αρχεία → Έγγραφα → ⋮ → Νέος φάκελος «Kastro2» → διπλό κλικ μέσα → Νέος φάκελος «assets», «src».", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return ["assets", "src"].every(function (d) { var n = window.VMSIM.api.node(v, h.concat(["Έγγραφα", "Kastro2", d])); return n && n.t === "d"; }); } },
+            { t: "Βρες τις χαμένες εικόνες του Kastro και μετακίνησέ τες στο Kastro2/assets", hint: "Στα Αρχεία, στην Αρχική: 🔍 → γράψε «png». Βρήκες τον φάκελο; Αποκοπή → πήγαινε στο Kastro2/assets → ⋮ → Επικόλληση.", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return window.VMSIM.api.countFiles(window.VMSIM.api.node(v, h.concat(["Έγγραφα", "Kastro2", "assets"]))) >= 4; } },
+            { t: "Βρες το ΚΡΥΦΟ σημείωμα στο σπίτι σου και διάβασέ το", hint: "Αρχεία → Αρχική → ⋮ → Εμφάνιση κρυφών αρχείων (Ctrl + H). Κρυφό = το όνομα ξεκινά με τελεία.", check: function (st) { return st.flags.readHidden === ".simeioma.txt"; } },
+            { t: "Το παιχνίδι kastro2 κόλλησε: τερμάτισέ το", hint: "📊 Παρακολούθηση συστήματος (από τις Δραστηριότητες) → Διεργασίες → kastro2 → Τερματισμός… και αν δεν ακούει, Βίαιος τερματισμός.", check: function (st) { return (st.flags.killed || []).indexOf("kastro2") >= 0; } },
+            { t: "Σβήσε τον άδειο πια φάκελο palia (Λήψεις) και άδειασε τον Κάδο", hint: "Αρχεία → Λήψεις → palia → 🗑 Στον κάδο → 🗑 Κάδος → Άδειασμα κάδου. Πρώτα όμως πάρε τις εικόνες!", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return !window.VMSIM.api.node(v, h.concat(["Λήψεις", "palia"])) && (st.flags.emptied || []).indexOf("palia") >= 0; } },
+            { t: "Ρίξε μια ματιά στη ρίζα του Linux: τον φάκελο etc", hint: "Αρχεία → ➕ Άλλες τοποθεσίες → Υπολογιστής (η ρίζα /) → etc.", check: function (st) { return st.flags.visitedEtc; } }
+          ],
+          asks: [
+            { q: "Ο κωδικός της ημέρας (από το κρυφό σημείωμα)", a: [/owl\W*42/] },
+            { q: "Πόσες εικόνες .png είχε ο φάκελος των εικόνων;", num: 4 },
+            { q: "Ποιος τερματισμός έκλεισε το kastro2; (ευγενικός / βίαιος)", a: [/βιαι|kill/] },
+            { q: "Στο Linux, σε ποιον φάκελο της ρίζας είναι οι ρυθμίσεις του συστήματος;", a: ["/etc", "etc", "/etc/"] }
           ] },
         { id: "e9b", type: "quiz", tag: "Εύκολο", title: "Το δέντρο καταλόγων",
           desc: "Στο Linux δεν υπάρχουν C: και D:. Όλα ξεκινούν από μία ρίζα, τη / (κάθετο). Πού βρίσκεται το καθένα;",
@@ -4034,116 +3899,6 @@
             { q: "Αρχεία που αλλάζουν συνέχεια, π.χ. καταγραφές (log)", a: "/var" },
             { q: "Προσωρινά αρχεία· σβήνονται στην επανεκκίνηση", a: "/tmp" },
             { q: "Οι συσκευές, σαν αρχεία (δίσκοι, USB)", a: "/dev" }
-          ] },
-        { id: "e9g", type: "quiz", tag: "Εύκολο", title: "Βοήθεια και συντομεύσεις",
-          desc: "Όποιος δουλεύει στο τερματικό δεν θυμάται τα πάντα: ξέρει πού να ψάξει και ποια πλήκτρα γλιτώνουν πληκτρολόγηση.",
-          hint: "man = εγχειρίδιο (q για έξοδο). Tab = συμπλήρωση. ↑ = προηγούμενη εντολή. Ctrl + C = σταμάτα.",
-          items: [
-            { q: "Το εγχειρίδιο της εντολής ls", opts: ["man ls", "help me ls", "ls /?"], a: "man ls", why: "Βγαίνεις με q. Πιο σύντομη βοήθεια: ls --help." },
-            { q: "Γράφεις «cd Docu» και πατάς Tab. Τι γίνεται;", opts: ["συμπληρώνεται σε «cd Documents/»", "σβήνεται η γραμμή", "τρέχει η εντολή"], a: "συμπληρώνεται σε «cd Documents/»" },
-            { q: "Το ↑ (πάνω βελάκι)", opts: ["φέρνει την προηγούμενη εντολή", "ανεβαίνει έναν φάκελο"], a: "φέρνει την προηγούμενη εντολή" },
-            { q: "Μια εντολή «κόλλησε» και δεν τελειώνει. Πώς τη σταματάς;", opts: ["Ctrl + C", "Ctrl + Z", "Esc"], a: "Ctrl + C", why: "Στο τερματικό το Ctrl + C ΔΕΝ είναι αντιγραφή!" },
-            { q: "Αντιγραφή κειμένου μέσα στο Τερματικό", opts: ["Ctrl + Shift + C", "Ctrl + C"], a: "Ctrl + Shift + C", why: "Και επικόλληση: Ctrl + Shift + V." },
-            { q: "Τι δείχνει το history;", opts: ["όλες τις εντολές που έγραψες, αριθμημένες", "τα αρχεία που άνοιξες", "το ιστορικό του browser"], a: "όλες τις εντολές που έγραψες, αριθμημένες" },
-            { q: "Καθαρίζει την οθόνη", opts: ["clear (ή Ctrl + L)", "cls", "del"], a: "clear (ή Ctrl + L)" }
-          ] },
-        { id: "e9k", type: "quiz", tag: "Εύκολο", title: "cmd ↔ bash",
-          desc: "Ο πίνακας αντιστοιχίας του παραδοτέου: για κάθε εντολή του cmd (Εργαστήριο 5), η αντίστοιχη του bash.",
-          hint: "Στο bash οι εντολές είναι σύντομες: list → ls, copy → cp, move → mv, remove → rm, concatenate → cat.",
-          opts: ["ls", "cd", "mkdir", "cp", "mv", "rm", "cat", "clear", "grep", "ps aux", "man"],
-          items: [
-            { q: "dir", a: "ls" }, { q: "cd", a: "cd" }, { q: "md", a: "mkdir" }, { q: "copy", a: "cp" }, { q: "move", a: "mv" },
-            { q: "ren", a: "mv", why: "Στο bash το mv κάνει και μετακίνηση και μετονομασία." }, { q: "del", a: "rm" }, { q: "type", a: "cat" },
-            { q: "cls", a: "clear" }, { q: "findstr", a: "grep" }, { q: "tasklist", a: "ps aux" }, { q: "εντολή /?", a: "man" }
-          ] },
-        { id: "e9game", type: "game", os: "linux", tag: "Ο στόχος", title: "🐞 Κυνήγι του bug",
-          desc: "Το escape room του εργαστηρίου, σε ομάδες: 5 κεφάλαια στο bash, ένας κωδικός, χρονόμετρο και πόντοι. Κάθε υπόδειξη κοστίζει 2 πόντους. Όταν τελειώσετε, δείξτε την οθόνη της νίκης στον εκπαιδευτή!",
-          brand: { ava: "🦉", sub: "κυνήγι του bug", hero: "🐞", kick: "Escape room στο bash", name: "ΚΥΝΗΓΙ ΤΟΥ BUG",
-            win: "ΤΟ BUG ΒΡΕΘΗΚΕ!", winText: "βρήκε το bug, τις χαμένες εικόνες και έσωσε το Kastro 2.", cheer: "🏆 Το bug βρέθηκε!" },
-          intro: ["Χθες το βράδυ το Kastro 2 κράσαρε τρεις φορές στη VM της Pixel Owl.", "Μαζί χάθηκαν και οι εικόνες του παιχνιδιού.",
-            "Ο Άρης ξέρει τι έγινε, αλλά είναι σε σεμινάριο όλη μέρα, χωρίς κινητό.", "Πριν φύγει, άφησε ίχνη σε όλο το δέντρο καταλόγων του Linux.",
-            "Η ομάδα σας πρέπει να τα ακολουθήσει, να βρει το bug και να ξαναστήσει το project.", "Ποντίκι δεν έχει. Μόνο bash."],
-          code: /^gr\W*ep\W*3\W*5$/, codeFormat: "κομμάτι 1 · κομμάτι 2 – κομμάτι 3 · κομμάτι 4",
-          chapters: [
-            { title: "Τα ίχνη", icon: "🗺", setup: function (s) { bug(s, 1); },
-              story: "Ο Άρης άφησε σημείωμα στο Desktop και ίχνη σε όλο το δέντρο. Ακολουθήστε τα με cd και απόλυτες διαδρομές: το πρώτο κρύβεται καλά…",
-              steps: [
-                { t: "Διαβάστε το σημείωμα στο Desktop", hint: ["cat ~/Desktop/SIMEIOMA.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*simeioma/i); } },
-                { t: "Πηγαίνετε στον φάκελο με τα προσωρινά αρχεία όλων", hint: ["cd /tmp"], check: function (s) { return H(s, /^cd\s+\/tmp\/?$/); } },
-                { t: "Δείτε ΚΑΙ τα κρυφά του", hint: ["ls -a"], check: function (s) { return H(s, /^ls\s+-\w*a/); } },
-                { t: "Διαβάστε το ίχνος", hint: ["cat .ixnos"], check: function (s) { return H(s, /^(cat|less)\s+\S*\.ixnos/); } }
-              ],
-              asks: [
-                { q: "Κομμάτι 1 του κωδικού", a: ["gr"], piece: 0 },
-                { q: "Η απόλυτη διαδρομή του φακέλου με τα προσωρινά", a: ["/tmp", "/tmp/"] },
-                { q: "Γιατί το σκέτο ls δεν έδειχνε το ίχνος;", a: [/τελει|κρυφ|\./] }
-              ] },
-            { title: "Το μεγάλο log", icon: "📜", setup: function (s) { bug(s, 2); },
-              story: "Το log της χθεσινής παρτίδας είναι στο /var/log/pixelowl. Είναι μεγάλο: μην το διαβάσετε όλο! Μετρήστε το, δείτε το τέλος του και ψάξτε τα σφάλματα. Ο Άρης έγραψε και κάτι ΜΕΣΑ στο log, σε μια γραμμή με τη λέξη «κομμάτι».",
-              steps: [
-                { t: "Πηγαίνετε στον φάκελο του log", hint: ["cd /var/log/pixelowl"], check: function (s) { return cwdIs(s, ["var", "log", "pixelowl"]); } },
-                { t: "Μετρήστε τις γραμμές του", hint: ["wc -l kastro_log.txt"], check: function (s) { return H(s, /^wc\b.*kastro_log/) || H(s, /kastro_log.*\|\s*wc\b/); } },
-                { t: "Δείτε μόνο το τέλος του", hint: ["tail -n 3 kastro_log.txt"], check: function (s) { return H(s, /^tail\b.*kastro_log/); } },
-                { t: "Βρείτε τα σφάλματα", hint: ["grep ERROR kastro_log.txt"], check: function (s) { return H(s, /^grep\b.*error/i); } },
-                { t: "Βρείτε τη γραμμή του Άρη", hint: ["grep κομμάτι kastro_log.txt"], check: function (s) { return H(s, /^grep\b.*κομμ/i); } }
-              ],
-              asks: [
-                { q: "Πόσες γραμμές έχει το log;", num: 41 },
-                { q: "Κομμάτι 2 του κωδικού", a: ["ep"], piece: 1 },
-                { q: "Κομμάτι 3: πόσες γραμμές ERROR έχει;", num: 3, piece: 2 },
-                { q: "Το τελικό σκορ της παρτίδας", num: 4210 }
-              ] },
-            { title: "Οι χαμένες εικόνες", icon: "🔎", setup: function (s) { bug(s, 3); },
-              story: "Ένα ERROR λέει ότι λείπει η boss_attack.png. Ο Άρης θυμάται μόνο ότι τις εικόνες τις έκρυψε «κάπου στα Downloads, σε φάκελο μέσα σε φάκελο μέσα σε φάκελο». Μην ψάχνετε με το χέρι: βάλτε το find να ψάξει.",
-              steps: [
-                { t: "Βρείτε ΟΛΕΣ τις εικόνες .png του σπιτιού σας", hint: ['find ~ -name "*.png"'], check: function (s) { return H(s, /^find\b.*-i?name\s+["']?\*\.png/i); } },
-                { t: "Βρείτε πού είναι η εικόνα του boss", hint: ['find ~ -name "boss*"'], check: function (s) { return H(s, /^find\b.*-i?name\s+["']?boss/i); } },
-                { t: "Δείτε με λεπτομέρειες τον φάκελο που τις κρύβει", hint: ["ls -l ~/Downloads/palia/backup/eikones_kastro"], check: function (s) { return H(s, /^ls\s+-\w*l\w*\s+.*eikones_kastro/); } }
-              ],
-              asks: [
-                { q: "Κομμάτι 4: πόσες εικόνες .png βρήκε το find σε όλο το σπίτι;", num: 5, piece: 3 },
-                { q: "Το όνομα του φακέλου που τις έκρυβε", a: ["eikones_kastro"] },
-                { q: "Πόσο μεγάλο (bytes) είναι το castle.png;", num: 131072 }
-              ] },
-            { title: "Το Kastro 2", icon: "🏗", setup: function (s) { bug(s, 4); },
-              story: "Βρήκατε τις εικόνες! Τώρα στήστε σωστά το project στο ~/kastro2: φάκελοι src, assets και docs, οι εικόνες στο assets (ο γραφίστας θέλει το castle.png να λέγεται kastro.png) και σβήστε τον παλιό φάκελο palia.",
-              steps: [
-                { t: "Με ΜΙΑ εντολή: οι φάκελοι src, assets, docs μέσα στο kastro2", hint: ["cd", "mkdir -p kastro2/{src,assets,docs}"], check: function (s) { return ["src", "assets", "docs"].every(function (d) { return isDir(s, ["kastro2", d]); }); } },
-                { t: "Αντιγράψτε όλες τις .png στο assets", hint: ["cp Downloads/palia/backup/eikones_kastro/*.png kastro2/assets/"], check: function (s) { return ["boss_attack.png", "hero.png", "door.png"].every(function (f) { return !!node(s, ["kastro2", "assets", f]); }); } },
-                { t: "Μετονομάστε το castle.png σε kastro.png", hint: ["mv kastro2/assets/castle.png kastro2/assets/kastro.png"], check: function (s) { return !!node(s, ["kastro2", "assets", "kastro.png"]) && !node(s, ["kastro2", "assets", "castle.png"]); } },
-                { t: "Ένα άδειο main.js στο src", hint: ["touch kastro2/src/main.js"], check: function (s) { return !!node(s, ["kastro2", "src", "main.js"]); } },
-                { t: "Σβήστε τον φάκελο palia με ό,τι έχει μέσα", hint: ["rm -r Downloads/palia"], check: function (s) { return !node(s, ["Downloads", "palia"]) && !!node(s, ["kastro2", "assets", "kastro.png"]); } }
-              ],
-              asks: [
-                { q: "Πόσα αρχεία έχει τώρα το kastro2/assets;", num: 4 },
-                { q: "Η παράμετρος του rm που σβήνει και φακέλους", a: ["-r", "-rf", "-R"] }
-              ] },
-            { title: "Η αναφορά", icon: "📝", setup: function (s) { bug(s, 5); },
-              story: "Τελευταίο: η αναφορά για τον Άρη στο kastro2/docs/anafora.txt. Μέσα όλες οι γραμμές ERROR του log και στο τέλος μια γραμμή με τη λύση. Μετά σώστε και το ιστορικό σας: μπορεί να το ζητήσει ο εκπαιδευτής!",
-              steps: [
-                { t: "Οι γραμμές ERROR του log, κατευθείαν στην αναφορά", hint: ["grep ERROR /var/log/pixelowl/kastro_log.txt > kastro2/docs/anafora.txt"], check: function (s) { return H(s, /^grep\b.*error.*>\s*\S*anafora\.txt/i) && fileLines(s, ["kastro2", "docs", "anafora.txt"]).filter(function (l) { return /error/i.test(l); }).length >= 3; } },
-                { t: "Προσθέστε στο τέλος μια γραμμή με τη λύση", hint: ['echo "Λύση: οι εικόνες βρέθηκαν και μπήκαν στο assets" >> kastro2/docs/anafora.txt'], check: function (s) { return H(s, />>\s*\S*anafora\.txt/) && fileLines(s, ["kastro2", "docs", "anafora.txt"]).length >= 4; } },
-                { t: "Μετρήστε τις γραμμές της αναφοράς", hint: ["wc -l kastro2/docs/anafora.txt"], check: function (s) { return H(s, /^wc\b.*anafora/) || H(s, /anafora.*\|\s*wc\b/); } },
-                { t: "Μετρήστε τις εικόνες με σωλήνα", hint: ["ls kastro2/assets | wc -l"], check: function (s) { return H(s, /^ls\b.*assets.*\|\s*wc\s+-l/); } },
-                { t: "Σώστε το ιστορικό σας", hint: ["history > kastro2/docs/istoriko.txt"], check: function (s) { return H(s, /^history\b.*>\s*\S*istoriko/) && fileLines(s, ["kastro2", "docs", "istoriko.txt"]).length >= 3; } }
-              ],
-              asks: [
-                { q: "Πόσες γραμμές έχει η anafora.txt;", a: function (s) { return [String(fileLines(s, ["kastro2", "docs", "anafora.txt"]).length)]; } },
-                { q: "Τι έβγαλε το ls kastro2/assets | wc -l;", num: 4 }
-              ] }
-          ] },
-        { id: "e9l", type: "term", os: "linux", tag: "Για το σπίτι", title: "Πίνακας αντιστοιχίας και ιστορικό", setup: lab9,
-          desc: "Το παραδοτέο: στον φάκελο ergasia9 (1) το antistoixia.txt με τουλάχιστον 8 γραμμές της μορφής «dir = ls» και (2) το ιστορικό των εντολών σου στο ergasia9.txt.",
-          steps: [
-            { t: "Φτιάξε τον φάκελο ergasia9 και μπες μέσα", hint: ["mkdir ergasia9", "cd ergasia9"], check: function (s) { return isDir(s, ["ergasia9"]) && inDir(s, ["ergasia9"]); } },
-            { t: "Γράψε τουλάχιστον 8 γραμμές «cmd = bash»", hint: ['echo "dir = ls" > antistoixia.txt', 'echo "cd = cd" >> antistoixia.txt', 'echo "md = mkdir" >> antistoixia.txt', 'echo "copy = cp" >> antistoixia.txt', 'echo "move = mv" >> antistoixia.txt', 'echo "del = rm" >> antistoixia.txt', 'echo "type = cat" >> antistoixia.txt', 'echo "findstr = grep" >> antistoixia.txt'],
-              check: function (s) { return fileLines(s, ["ergasia9", "antistoixia.txt"]).filter(function (l) { return /\S\s*=\s*\S/.test(l); }).length >= 8; } },
-            { t: "Μέτρησε τις γραμμές του πίνακα", hint: ["wc -l antistoixia.txt"], check: function (s) { return H(s, /^wc\b.*antistoixia/) || H(s, /antistoixia.*\|\s*wc\b/); } },
-            { t: "Σώσε το ιστορικό σου", hint: ["history > ergasia9.txt"], check: function (s) { return H(s, /^history\b.*>\s*\S*ergasia9\.txt/) && fileLines(s, ["ergasia9", "ergasia9.txt"]).length >= 5; } }
-          ],
-          asks: [
-            { q: "Πόσες γραμμές έχει το antistoixia.txt;", a: function (s) { return [String(fileLines(s, ["ergasia9", "antistoixia.txt"]).length)]; } },
-            { q: "Η αντίστοιχη του type στο bash", a: ["cat"] }
           ] }
       ]
     },
@@ -4346,7 +4101,7 @@
     return best;
   }
   function firstOpen(l) { var i = l.ex.findIndex(function (x) { return !isDone(x); }); return i < 0 ? 0 : i; }
-  function typeLabel(e) { return e.type === "game" ? "🎮 παιχνίδι" : e.type === "quiz" ? "❓ κουίζ" : e.type === "gantt" ? "📊 Gantt" : e.os === "linux" ? "🐧 bash" : "🪟 cmd"; }
+  function typeLabel(e) { return e.type === "vm" ? "💻 προσομοίωση" : e.type === "game" ? "🎮 παιχνίδι" : e.type === "quiz" ? "❓ κουίζ" : e.type === "gantt" ? "📊 Gantt" : e.os === "linux" ? "🐧 bash" : "🪟 cmd"; }
   function lname(l) { return l.label || "Εργαστήριο " + l.num; }   // label: π.χ. «Επανάληψη 3–4» αντί για «Εργαστήριο N»
   function lessonDone(l) { return l.ex.filter(isDone).length; }
 
@@ -4424,7 +4179,7 @@
     "3": ["Εργαστήριο 3", "files/markopoulo/sls-03-fcfs-sjf.pdf?v=2"], "4": ["Εργαστήριο 4", "files/markopoulo/sls-04-rr-srtf-priority.pdf"],
     "5": ["Εργαστήριο 5", "files/markopoulo/sls-05-cmd.pdf"],
     "6": ["Εργαστήριο 6", "files/markopoulo/sls-06-windows-gui.pdf"], "7": ["Εργαστήριο 7", "files/markopoulo/sls-07-vlaves.pdf"],
-    "8": ["Εργαστήριο 8", "files/markopoulo/sls-08-virtualbox-ubuntu.pdf"], "9": ["Εργαστήριο 9", "files/markopoulo/sls-09-linux-bash.pdf"],
+    "8": ["Εργαστήριο 8", "files/markopoulo/sls-08-virtualbox-ubuntu.pdf"], "9": ["Εργαστήριο 9", "files/markopoulo/sls-09-ubuntu-gnome.pdf"],
     "10": ["Εργαστήριο 10", "files/markopoulo/sls-10-dikaiomata-apt.pdf"]
   };
   var REFS = {
@@ -4443,8 +4198,8 @@
     e6i: ["6", [16]], e6j: ["6", [16]], e6k: ["6", [18]], e6l: ["6", [20]],
     e7a: ["7", [3]], e7b: ["7", [5]], e7c: ["7", [7]], e7d: ["7", [7]], e7e: ["7", [7]], e7f: ["7", [7]], e7g: ["7", [10]], e7h: ["7", [12]],
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
-    e8a: ["8", [3]], e8b: ["8", [5]], e8c: ["8", [5]], e8d: ["8", [8]], e8e: ["8", [10]], e8f: ["8", [12]], e8j: ["8", [14]], e8game: ["8", [16, 17, 18, 19, 20, 21]],
-    e9a: ["9", [3]], e9b: ["9", [5]], e9g: ["9", [9]], e9k: ["9", [13]], e9game: ["9", [7, 8, 9, 11, 12, 15]], e9l: ["9", [21]],
+    e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8faults: ["8", [9]],
+    e9desk: ["9", [3, 4, 5, 6, 7]], e9b: ["9", [5]],
     e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
   };
   function refHTML(e) {
@@ -4461,11 +4216,25 @@
     L.ex = e;
     paintTask();
     var grid = L.el.querySelector(".py-grid");
-    if (grid) grid.classList.toggle("kg-wide", e.type === "game");   // το παιχνίδι πιάνει όλο το πλάτος
+    if (grid) grid.classList.toggle("kg-wide", e.type === "game" || e.type === "vm");   // το παιχνίδι και η προσομοίωση πιάνουν όλο το πλάτος
     if (e.type === "game") gameView(box, e);
+    else if (e.type === "vm") vmView(box, e);
     else if (e.type === "quiz") quizView(box, e);
     else if (e.type === "gantt") ganttView(box, e);
     else termView(box, e);
+  }
+
+  // προσομοίωση VirtualBox + Ubuntu (Εργαστήρια 8 και 9): όλη η λογική είναι στο vmsim.js
+  // άσκηση { type: "vm", preset: "fresh" | "faults" | "desk", missions: [{ t, hint, check(st, api) }], asks: [...] }
+  function vmView(box, e) {
+    if (!window.VMSIM) { box.innerHTML = '<div class="sticker sl-card">Η προσομοίωση δεν φόρτωσε. Ανανέωσε τη σελίδα (Ctrl + F5).</div>'; return; }
+    window.VMSIM.view(box, e, {
+      done: isDone(e),
+      solved: function () { solved(e); },
+      askOk: function (i, v, st) { return askOk(e, st, i, v); },
+      answers: function () { return work(e).a || []; },
+      saveAnswers: function (a) { var w = work(e); w.a = a; work(e, w); }
+    });
   }
 
   // όταν λυθεί μια άσκηση
