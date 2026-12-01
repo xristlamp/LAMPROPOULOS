@@ -39,7 +39,7 @@
   };
   var BASE_APPS = [   // [id, όνομα, εικονίδιο]
     ["files", "Αρχεία", "📁"], ["firefox", "Firefox", "🦊"], ["appcenter", "App Center", "🛍️"], ["settings", "Ρυθμίσεις", "⚙️"],
-    ["sysmon", "Παρακολούθηση συστήματος", "📊"], ["baobab", "Ανάλυση χρήσης δίσκου", "📀"], ["editor", "Επεξεργαστής κειμένου", "📝"], ["terminal", "Τερματικό", "🖥️"]
+    ["sysmon", "Παρακολούθηση συστήματος", "📊"], ["baobab", "Ανάλυση χρήσης δίσκου", "📀"], ["updater", "Ενημέρωση λογισμικού", "🔄"], ["editor", "Επεξεργαστής κειμένου", "📝"], ["terminal", "Τερματικό", "🖥️"]
   ];
   var XDG = ["Επιφάνεια εργασίας", "Έγγραφα", "Λήψεις", "Εικόνες", "Μουσική", "Βίντεο", "Δημόσιο", "Πρότυπα"];
 
@@ -121,6 +121,19 @@
       var gf = st.vms[0].guest;
       gf.diskBase = 9.9;
       gf.trash.push({ name: "old_project.zip", from: ["home", "mathitis", "Λήψεις"], n: F("", 1500000000) });
+    } else if (name === "tidy") {
+      st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl", function (home) {
+        var dl = home.c["Λήψεις"].c;
+        dl["kastro_hero.png"] = F("", 52480); dl["kastro_castle.png"] = F("", 131072); dl["logo_pixelowl.png"] = F("", 20480);
+        dl["theme_music.mp3"] = F("", 4200000); dl["boss_battle.mp3"] = F("", 3600000);
+        dl["odigies_godot.pdf"] = F("", 880000); dl["synantisi_14-12.txt"] = F("Συνάντηση ομάδας Δευτέρα 14/12, 10:00.\n");
+        dl["Χωρίς τίτλο 1.txt"] = F("Σημειώσεις: το boss χρειάζεται 3 χτυπήματα παραπάνω.\n");
+        dl["setup_game.exe"] = F("", 4194304); dl["Photoshop_installer.exe"] = F("", 2097152);
+        home.c["Επιφάνεια εργασίας"].c["ODIGIES.txt"] = F("Οι Λήψεις είναι χάος! Τακτοποίησέ τες:\n- εικόνες → Εικόνες/Kastro\n- μουσική → Μουσική\n- pdf και txt → Έγγραφα\n- το «Χωρίς τίτλο 1.txt» να λέγεται simeioseis.txt\n- τα .exe είναι των Windows: Κάδος\n");
+      }));
+    } else if (name === "update") {
+      st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl"));
+      st.vms[0].guest.upd = { state: "avail", prog: 0 };
     } else if (name === "users") {
       st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl", function (home) {
         home.c["Έγγραφα"].c["misthodosia.txt"] = F("Μισθοδοσία Pixel Owl · ΕΜΠΙΣΤΕΥΤΙΚΟ\n");
@@ -386,7 +399,7 @@
     if (g.wins.indexOf(id) < 0) g.wins.push(id);
     g.active = id;
     S.flags["open_" + id] = 1;
-    if (id === "settings" && g.settings.panel === "about") S.flags.aboutSeen = 1;
+    if (id === "settings" && g.settings.panel === "about") aboutSeen();
     if (v && id === "files" && g.files.path.join("/") === "") g.files.path = ["home", g.user];
   };
   A.wclose = function (id) { var g = G(); g.wins = g.wins.filter(function (w) { return w !== id; }); g.active = g.wins[g.wins.length - 1] || null; };
@@ -395,7 +408,7 @@
   A.gpower = function (m) {
     var v = running(), g = G(); g.sysmenu = false;
     if (m === "off") { A.poweroff(); return; }
-    if (m === "restart") { g.wins = []; g.active = null; if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; S.flags.gaReboot = 1; } v.screen = "login"; return; }
+    if (m === "restart") { if (g.upd && g.upd.state === "pending") { g.upd.state = "done"; S.flags.updRebooted = 1; } if (g.upd && g.upd.state === "installing") { toast("Περίμενε να τελειώσει η εγκατάσταση των ενημερώσεων!"); return; } g.wins = []; g.active = null; if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; S.flags.gaReboot = 1; } v.screen = "login"; return; }
     if (m === "logout") { g.wins = []; g.active = null; v.screen = "login"; v.loginAs = null; S.flags.loggedOut = 1; }
   };
   A.pin = function (id) { var g = G(), i = g.dock.indexOf(id); if (i < 0) g.dock.push(id); else g.dock.splice(i, 1); };
@@ -503,6 +516,11 @@
     return v.net === "NAT" ? { ip: "10.0.2.15", gw: "10.0.2.2", inet: true, kind: "NAT" } : v.net === "Bridged Adapter" ? { ip: "192.168.1.57", gw: "192.168.1.1", inet: true, kind: "Bridged" }
       : v.net === "Host-only Adapter" ? { ip: "192.168.56.101", gw: "—", inet: false, kind: "Host-only" } : { ip: "", gw: "—", inet: false, kind: "Internal" };
   }
+  var UPDATES = [["Πυρήνας Linux (linux-image-generic)", "6.8.0-45 → 6.8.0-51", 142, true], ["Firefox", "133.0 → 134.0", 68], ["LibreOffice", "24.2.6 → 24.2.7", 96], ["Επιφάνεια εργασίας GNOME (gnome-shell)", "46.0 → 46.2", 4],
+    ["Αρχεία (nautilus)", "46.2 → 46.4", 2], ["Βιβλιοθήκη C (libc6)", "2.39-0ubuntu8.3 → 8.4", 3], ["OpenSSL (ασφάλεια)", "3.0.13-0ubuntu3.4 → 3.5", 2], ["Συστήματα αρχείων (e2fsprogs)", "1.47.0-2.4 → 2.5", 1],
+    ["Ήχος (pipewire)", "1.0.5 → 1.0.7", 1], ["Εκτυπωτές (cups)", "2.4.7 → 2.4.10", 1], ["Firmware συσκευών (linux-firmware)", "20240318 → 20241210", 88], ["Snap (snapd)", "2.65 → 2.66", 4]];
+  function upd(v) { return v.guest.upd || { state: "done" }; }
+  function osVer(v) { return upd(v).state === "done" && v.guest.upd ? { os: "Ubuntu 24.04.2 LTS", kern: "6.8.0-51-generic" } : { os: "Ubuntu 24.04.1 LTS", kern: "6.8.0-45-generic" }; }
   function greekKb(s) { return /[Ͱ-Ͽἀ-῿]/.test(s || ""); }
   function authOk() {
     var v = running(), inp = root.querySelector(".ub-auth"), cu = v.guest ? curUser(v) : { pass: v.acct.pass, admin: true, user: v.acct.user };
@@ -512,6 +530,8 @@
   }
 
   // Ρυθμίσεις, App Center, Παρακολούθηση συστήματος, Επεξεργαστής
+  A.updinstall = function () { S.ui.modal = { type: "auth", t: "Απαιτείται πιστοποίηση για την εγκατάσταση ενημερώσεων.", act: "updok" }; };
+  A.updok = function () { if (!authOk()) return; var v = running(); S.ui.modal = null; v.guest.upd.state = "installing"; v.guest.upd.prog = 0; startTimer(); };
   A.uunlock = function () { S.ui.modal = { type: "auth", t: "Απαιτείται πιστοποίηση για αλλαγές στους χρήστες.", act: "uunlockok" }; };
   A.uunlockok = function () { if (!authOk()) return; G().usersUnlocked = true; S.ui.modal = null; };
   A.uadd = function () { S.ui.modal = { type: "uadd", kind: "std", name: "", user: "", pass: "" }; };
@@ -527,7 +547,8 @@
     S.flags.userAdded = m.user; S.flags.userAddedAdmin = m.kind === "admin"; S.ui.modal = null;
     toast("👤 Ο χρήστης «" + m.user + "» φτιάχτηκε, με δικό του «σπίτι» /home/" + m.user + ".");
   };
-  A.spanel = function (p) { G().settings.panel = p; if (p === "about") S.flags.aboutSeen = 1; };
+  A.spanel = function (p) { G().settings.panel = p; if (p === "about") aboutSeen(); };
+  function aboutSeen() { var v = running(); S.flags.aboutSeen = 1; if (v && v.guest && v.guest.upd) { if (v.guest.upd.state === "done") S.flags.aboutAfter = osVer(v).kern; else S.flags.aboutBefore = osVer(v).kern; } }
   A.dark = function (v_) { G().dark = v_ === "1"; if (G().dark) S.flags.dark = 1; };
   A.accent = function (c) { G().accent = c; S.flags.accent = 1; };
   A.wall = function (i) { G().wall = +i; S.flags.wall = 1; };
@@ -573,6 +594,7 @@
       }
       var g = v && v.guest;
       if (v && v.gaStage === 3) { busy = true; v.gaProg = (v.gaProg || 0) + 4; if (v.gaProg >= 100) { v.gaStage = 2; toast("Τα Guest Additions εγκαταστάθηκαν. Κάνε επανεκκίνηση της VM (μενού πάνω δεξιά → Επανεκκίνηση) για να ενεργοποιηθούν."); } }
+      if (g && g.upd && g.upd.state === "installing") { busy = true; g.upd.prog += 3; if (g.upd.prog >= 100) { g.upd.state = "pending"; S.flags.updInstalled = 1; toast("Οι ενημερώσεις εγκαταστάθηκαν. Για τον νέο πυρήνα χρειάζεται επανεκκίνηση."); } }
       if (g && g.appc.busy) { busy = true; g.appc.prog += 7; if (g.appc.prog >= 100) { g.apps[g.appc.busy] = 1; S.flags["inst_" + g.appc.busy] = 1; toast(APPS[g.appc.busy].ico + " Το " + APPS[g.appc.busy].name + " εγκαταστάθηκε."); g.appc.busy = null; } }
       if (!busy) stopTimer();
       save(); draw();
@@ -798,7 +820,9 @@
     }).join("") + "</div>" : "";
     var lowsp = diskFree(v) < 2 ? '<div class="ub-notif">⚠ <b>Λίγος ελεύθερος χώρος στον δίσκο</b> · μένουν ' + gbtxt(diskFree(v)) + " GB " + btn("open", "Εξέταση", "ub-btn", "baobab") + "</div>" : "";
     if (lowsp) S.flags.lowSpaceSeen = 1;
-    wins = lowsp + wins;
+    var updn = g.upd && g.upd.state === "avail" ? '<div class="ub-notif">🔄 <b>Υπάρχουν διαθέσιμες ενημερώσεις λογισμικού</b> · ' + UPDATES.length + " πακέτα " + btn("open", "Εμφάνιση", "ub-btn", "updater") + "</div>"
+      : g.upd && g.upd.state === "pending" ? '<div class="ub-notif">↺ <b>Απαιτείται επανεκκίνηση</b> για να ολοκληρωθούν οι ενημερώσεις ' + btn("gpower", "Επανεκκίνηση", "ub-btn", "restart") + "</div>" : "";
+    wins = lowsp + updn + wins;
     var ov = g.overview ? overviewHTML(g) : "";
     return '<div class="ub-desk' + (g.dark ? " dark" : "") + '" style="--acc:' + g.accent + ";background:" + WALLS[g.wall] + '">' + top + '<div class="ub-main"><div class="ub-dock">' + dock + "</div>" +
       '<div class="ub-work">' + wins + ov + "</div></div>" + sys + "</div>";
@@ -829,6 +853,7 @@
     else if (id === "appcenter") body = appcHTML(g);
     else if (id === "sysmon") body = sysmonHTML(v);
     else if (id === "baobab") body = baobabHTML(v);
+    else if (id === "updater") body = updaterHTML(v);
     else if (id === "editor") body = editorHTML(g);
     else if (id === "firefox" && !guestNet(v).inet) { S.flags.ffNoNet = 1; body = '<div class="ub-ff"><div class="ub-url">intranet.pixelowl.gr</div><div class="ub-page"><h2>🔌 Χμμ. Δεν μπορούμε να βρούμε αυτόν τον ιστότοπο.</h2><p>Ο Firefox δεν μπορεί να συνδεθεί με τον διακομιστή στο intranet.pixelowl.gr.</p><p>Αν η διεύθυνση είναι σωστή: ελέγξτε τη σύνδεση δικτύου.</p>' + btn("open", "↻ Δοκιμή ξανά", "ub-btn", "firefox") + "</div></div>"; }
     else if (id === "firefox") { var nt2 = guestNet(v); S.flags.ffOk = nt2.kind; body = '<div class="ub-ff"><div class="ub-url">🔒 intranet.pixelowl.gr</div><div class="ub-page"><h2>🦉 Pixel Owl · Intranet</h2><p>Συνδέθηκες από τη διεύθυνση <b>' + nt2.ip + "</b> (" + nt2.kind + ').</p><p>Νέα της εβδομάδας: το Kastro 2 κρασάρει στο επίπεδο 3. Ο Άρης ψάχνει τις εικόνες του…</p></div></div>'; }
@@ -839,7 +864,7 @@
 
   // Αρχεία (Nautilus)
   function filesHTML(g) {
-    var f = g.files, p = f.path, side = [["~", "🏠 Αρχική"], ["~/Επιφάνεια εργασίας", "🖥 Επιφάνεια εργασίας"], ["~/Έγγραφα", "📄 Έγγραφα"], ["~/Λήψεις", "⬇ Λήψεις"], ["~/Εικόνες", "🖼 Εικόνες"], ["__trash", "🗑 Κάδος"], ["__other", "➕ Άλλες τοποθεσίες"]];
+    var f = g.files, p = f.path, side = [["~", "🏠 Αρχική"], ["~/Επιφάνεια εργασίας", "🖥 Επιφάνεια εργασίας"], ["~/Έγγραφα", "📄 Έγγραφα"], ["~/Λήψεις", "⬇ Λήψεις"], ["~/Εικόνες", "🖼 Εικόνες"], ["~/Μουσική", "🎵 Μουσική"], ["~/Βίντεο", "🎬 Βίντεο"], ["__trash", "🗑 Κάδος"], ["__other", "➕ Άλλες τοποθεσίες"]];
     var v = running();
     if (v.gaIso && v.isoIn) side.push(["__ga", "💿 VBox_GAs_7.1.4"]);
     var cur = p[0] === "__trash" ? "__trash" : p[0] === "__other" ? "__other" : p[0] === "__ga" ? "__ga" : ptext(p).replace("/home/" + g.user, "~");
@@ -897,6 +922,16 @@
       '<table class="ub-proc">' + ks.map(function (k) { return '<tr' + (k[2] === "d" ? ' data-a="bpath" data-v="' + esc(path.concat(k[0]).join("/")) + '"' : "") + "><td>" + (k[2] === "d" ? "📁 " : "📄 ") + esc(k[0]) + '</td><td style="width:45%"><div class="ub-bar" style="grid-template-columns:1fr"><i><b style="width:' + Math.round(k[1] / max * 100) + '%"></b></i></div></td><td>' + (k[1] >= 1e8 ? gbtxt(k[1] / 1e9) + " GB" : Math.round(k[1] / 1024) + " KB") + "</td></tr>"; }).join("") + "</table></div>";
   }
   A.bpath = function (p) { var g = G(); g.baobab = p ? p.split("/") : []; if (g.baobab.length) S.flags["baobab_" + g.baobab[0]] = 1; };
+  function updaterHTML(v) {
+    var u = upd(v), tot = UPDATES.reduce(function (t, x) { return t + x[2]; }, 0);
+    S.flags.updView = 1;
+    if (!v.guest.upd || u.state === "done") return '<div class="ub-appsplash"><div>✅</div><h2>Το λογισμικό είναι ενημερωμένο</h2><p>Κανένα διαθέσιμο νέο λογισμικό.</p></div>';
+    if (u.state === "installing") return '<div class="ub-sm"><h3>🔄 Εγκατάσταση ενημερώσεων…</h3>' + prog(u.prog) + '<p class="vb-note">' + esc(UPDATES[Math.min(UPDATES.length - 1, Math.floor(u.prog / 100 * UPDATES.length))][0]) + "</p></div>";
+    if (u.state === "pending") return '<div class="ub-appsplash"><div>↺</div><h2>Απαιτείται επανεκκίνηση</h2><p>Ο υπολογιστής πρέπει να επανεκκινηθεί για να ολοκληρωθεί η εγκατάσταση των ενημερώσεων<br>(άλλαξε ο <b>πυρήνας</b> του Linux: ο παλιός τρέχει ακόμα στη μνήμη).</p>' + btn("gpower", "Επανεκκίνηση τώρα…", "ub-btn pri", "restart") + "</div>";
+    return '<div class="ub-sm"><h3>🔄 Υπάρχει διαθέσιμο ενημερωμένο λογισμικό για αυτόν τον υπολογιστή.</h3><p>' + UPDATES.length + " ενημερώσεις · λήψη " + tot + ' MB</p><table class="ub-proc"><tr><th>Ενημέρωση</th><th>Έκδοση</th><th>Μέγεθος</th></tr>' +
+      UPDATES.map(function (x) { return "<tr><td>" + esc(x[0]) + (x[3] ? " <small>↺ θέλει επανεκκίνηση</small>" : "") + "</td><td>" + esc(x[1]) + "</td><td>" + x[2] + " MB</td></tr>"; }).join("") + "</table>" +
+      '<div class="ub-nav"><span class="vb-note">Οι ενημερώσεις κλείνουν κενά ασφαλείας και διορθώνουν σφάλματα.</span>' + btn("updinstall", "Εγκατάσταση τώρα", "ub-btn pri") + "</div></div>";
+  }
   function editorHTML(g) {
     var e = g.edit; if (!e) return '<p class="ub-empty">Άνοιξε ένα αρχείο κειμένου από τα Αρχεία (διπλό κλικ).</p>';
     var n = at(g.fs, e.path); if (!n) return '<p class="ub-empty">Το αρχείο δεν υπάρχει πια.</p>';
@@ -919,7 +954,7 @@
       "<p class=\"vb-note\">Ο πρώτος χρήστης της εγκατάστασης είναι <b>διαχειριστής</b>: μόνο αυτός αλλάζει πράγματα για όλο το σύστημα (εγκαταστάσεις, χρήστες). Εργαστήριο 10: sudo.</p>";
     if (p === "about") body = "<h3>Σχετικά</h3><div class=\"ub-logo\">ubuntu<sup>®</sup></div><table class=\"vb-kv\">" +
       [["Όνομα συσκευής", v.acct.host || "ubuntu-vm"], ["Μοντέλο υλικού", "innotek GmbH VirtualBox"], ["Μνήμη", gib(v.ram).replace(".", ",") + " GiB"], ["Επεξεργαστής", "Intel® Core™ i5-4570 × " + v.cpus],
-        ["Χωρητικότητα δίσκου", v.disk + ",0 GB"], ["Όνομα ΛΣ", "Ubuntu 24.04.1 LTS"], ["Τύπος ΛΣ", "64-bit"], ["Παραθυρικό σύστημα", "Wayland"], ["Εικονικοποίηση", "Oracle"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>";
+        ["Χωρητικότητα δίσκου", v.disk + ",0 GB"], ["Όνομα ΛΣ", osVer(v).os], ["Έκδοση πυρήνα", "Linux " + osVer(v).kern], ["Τύπος ΛΣ", "64-bit"], ["Παραθυρικό σύστημα", "Wayland"], ["Εικονικοποίηση", "Oracle"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>";
     return '<div class="ub-set"><div class="ub-side">' + side.map(function (s) { return '<button type="button" class="' + (p === s[0] ? "on" : "") + '" data-a="spanel" data-v="' + s[0] + '">' + s[1] + "</button>"; }).join("") + '</div><div class="ub-sbody">' + body + "</div></div>";
   }
   function appcHTML(g) {

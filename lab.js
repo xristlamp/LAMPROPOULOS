@@ -2657,6 +2657,8 @@
 
   // ---------- η προσομοίωση VM (Εργαστήρια 8 και 9) ----------
   function vmInst(st) { return st.vms.filter(function (v) { return v.phase === "installed" && v.acct && v.acct.user !== "vboxuser"; })[0] || st.vms.filter(function (v) { return v.phase === "installed"; })[0]; }
+  // πόσα αρχεία (με όνομα που ταιριάζει) έχει ένας φάκελος του σπιτιού στη VM
+  function tidyCount(st, rel, re) { var v = st.vms[0], n = window.VMSIM.api.node(v, window.VMSIM.api.home(v).concat(rel)); return n && n.t === "d" ? Object.keys(n.c).filter(function (k) { return re.test(k) && n.c[k].t === "f"; }).length : 0; }
   function vmNamed(st, re) { return st.vms.filter(function (v) { return re.test(v.name); })[0]; }
   // από notepad / calc / mspaint: το πρώτο (dir = 1) ή το τελευταίο (dir = -1) που άνοιξε
   function firstLast(s, dir) {
@@ -3974,6 +3976,36 @@
             { q: "Η διεύθυνση IPv4 με NAT", a: ["10.0.2.15"] },
             { q: "Η διεύθυνση IPv4 με Bridged", a: ["192.168.1.57"] }
           ] },
+        { id: "e9tidy", type: "vm", preset: "tidy", tag: "Εύκολο", title: "📂 Τακτοποίηση των Λήψεων",
+          desc: "Οι Λήψεις της ομάδας είναι χάος: εικόνες, μουσική, έγγραφα και προγράμματα των Windows, όλα μαζί. Βάλε το καθένα στη θέση του, μόνο με τα Αρχεία. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM, συνδέσου (owl) και διάβασε τις ΟΔΗΓΙΕΣ", hint: "Οι ΟΔΗΓΙΕΣ είναι στην Επιφάνεια εργασίας: διπλό κλικ στο εικονίδιο πάνω δεξιά.", check: function (st) { return st.flags["read_ODIGIES.txt"]; } },
+            { t: "Οι 3 εικόνες .png σε νέο φάκελο Εικόνες/Kastro", hint: "Αρχεία → Εικόνες → ⋮ → Νέος φάκελος «Kastro». Μετά Λήψεις → κάθε .png → ✂ Αποκοπή → Εικόνες/Kastro → Επικόλληση.", check: function (st) { return tidyCount(st, ["Εικόνες", "Kastro"], /\.png$/) >= 3 && tidyCount(st, ["Λήψεις"], /\.png$/) === 0; } },
+            { t: "Τα 2 .mp3 στη Μουσική", hint: "Λήψεις → .mp3 → ✂ Αποκοπή → Μουσική → Επικόλληση.", check: function (st) { return tidyCount(st, ["Μουσική"], /\.mp3$/) >= 2 && tidyCount(st, ["Λήψεις"], /\.mp3$/) === 0; } },
+            { t: "Τα .pdf και .txt στα Έγγραφα", hint: "Το ίδιο, με προορισμό τα Έγγραφα.", check: function (st) { return tidyCount(st, ["Έγγραφα"], /\.(pdf|txt)$/) >= 4 && tidyCount(st, ["Λήψεις"], /\.(pdf|txt)$/) === 0; } },
+            { t: "Το «Χωρίς τίτλο 1.txt» να λέγεται simeioseis.txt", hint: "Επιλογή → ✏ Μετονομασία.", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return !!window.VMSIM.api.node(v, h.concat(["Έγγραφα", "simeioseis.txt"])); } },
+            { t: "Τα .exe των Windows στον Κάδο, και οι Λήψεις άδειες", hint: "Επιλογή → 🗑 Στον κάδο. Τα .exe είναι προγράμματα των Windows: στο Ubuntu δεν τρέχουν.", check: function (st) { var v = st.vms[0], n = window.VMSIM.api.node(v, window.VMSIM.api.home(v).concat(["Λήψεις"])); return !!n && Object.keys(n.c).length === 0; } }
+          ],
+          asks: [
+            { q: "Πόσα αρχεία είχαν οι Λήψεις στην αρχή;", num: 10 },
+            { q: "Γιατί πήγαν στον Κάδο τα .exe;", a: [/windows|δεν τρεχ|δεν λειτουργ|δεν δουλ/] },
+            { q: "Πού είναι τώρα το simeioseis.txt; (ο φάκελος)", a: ["έγγραφα", "εγγραφα", "~/έγγραφα", "/home/mathitis/έγγραφα"] }
+          ] },
+        { id: "e9update", type: "vm", preset: "update", tag: "Εύκολο", title: "🔄 Ενημερώσεις",
+          desc: "Το Ubuntu λέει ότι υπάρχουν ενημερώσεις. Δες την έκδοση πριν, εγκατάστησέ τες σαν διαχειριστής και δες τι άλλαξε. Οι ενημερώσεις είναι η πρώτη άμυνα κάθε υπολογιστή. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Πριν: δες την έκδοση του Ubuntu και του πυρήνα", hint: "⚙️ Ρυθμίσεις → ℹ️ Σχετικά: «Όνομα ΛΣ» και «Έκδοση πυρήνα».", check: function (st) { return !!st.flags.aboutBefore; } },
+            { t: "Άνοιξε την Ενημέρωση λογισμικού", hint: "Πάτα «Εμφάνιση» στην ειδοποίηση, ή Δραστηριότητες → «ενημ».", check: function (st) { return st.flags.updView; } },
+            { t: "Εγκατάστησε τις ενημερώσεις", hint: "«Εγκατάσταση τώρα» → ο κωδικός σου (owl).", check: function (st) { return st.flags.updInstalled; } },
+            { t: "Κάνε την επανεκκίνηση που ζητά", hint: "«Επανεκκίνηση τώρα» ή μενού πάνω δεξιά → Επανεκκίνηση.", check: function (st) { return st.flags.updRebooted; } },
+            { t: "Μετά: δες ξανά τα Σχετικά. Τι άλλαξε;", hint: "Συνδέσου ξανά → ⚙️ Ρυθμίσεις → ℹ️ Σχετικά.", check: function (st) { return !!st.flags.aboutAfter; } }
+          ],
+          asks: [
+            { q: "Πόσες ενημερώσεις υπήρχαν;", num: 12 },
+            { q: "Ποια ενημέρωση ήθελε επανεκκίνηση;", a: [/πυρην|kernel|linux/] },
+            { q: "Η νέα έκδοση του πυρήνα", a: [/6\.8\.0-51/] }
+          ] },
         { id: "e9b", type: "quiz", tag: "Εύκολο", title: "Το δέντρο καταλόγων",
           desc: "Στο Linux δεν υπάρχουν C: και D:. Όλα ξεκινούν από μία ρίζα, τη / (κάθετο). Πού βρίσκεται το καθένα;",
           hint: "home = σπίτια χρηστών, etc = ρυθμίσεις, bin = εντολές, var = όσα αλλάζουν (log), tmp = προσωρινά, dev = συσκευές.",
@@ -4286,7 +4318,7 @@
     e7a: ["7", [3]], e7b: ["7", [5]], e7c: ["7", [7]], e7d: ["7", [7]], e7e: ["7", [7]], e7f: ["7", [7]], e7g: ["7", [10]], e7h: ["7", [12]],
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
     e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8snap: ["8", [9]], e8clone: ["8", [10]], e8win: ["8", [11]], e8faults: ["8", [12]],
-    e9desk: ["9", [3, 4, 5, 6, 7]], e9disk: ["9", [8]], e9users: ["9", [9]], e9net: ["9", [10]], e9b: ["9", [5]],
+    e9desk: ["9", [3, 4, 5, 6, 7]], e9disk: ["9", [8]], e9users: ["9", [9]], e9net: ["9", [10]], e9tidy: ["9", [11]], e9update: ["9", [12]], e9b: ["9", [5]],
     e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
   };
   function refHTML(e) {
