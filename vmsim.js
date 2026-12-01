@@ -269,7 +269,7 @@
   A.removeok = function () { var v = running(); v.isoIn = false; v.screen = "login"; };
   A.login = function () {
     var v = running(), inp = root.querySelector(".ub-pass"), p = inp ? inp.value : "";
-    if (p !== v.acct.pass) { v.loginErr = 1; toast("Λάθος κωδικός. Είναι αυτός που έδωσες στην εγκατάσταση."); return; }
+    if (p !== v.acct.pass) { v.loginErr = 1; toast(greekKb(p) ? "Γράφεις με ελληνικά! Άλλαξε το πληκτρολόγιο σε αγγλικά (Alt + Shift) και ξαναδοκίμασε." : "Λάθος κωδικός. Είναι αυτός που έδωσες στην εγκατάσταση."); return; }
     v.loginErr = 0; v.screen = "desk"; S.flags.loggedIn = 1;
     if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; }
   };
@@ -374,9 +374,10 @@
     if (!authOk()) return;
     var v = running(); S.ui.modal = null; v.gaStage = 3; v.gaProg = 0; startTimer();
   };
+  function greekKb(s) { return /[Ͱ-Ͽἀ-῿]/.test(s || ""); }
   function authOk() {
     var v = running(), inp = root.querySelector(".ub-auth");
-    if (!inp || inp.value !== v.acct.pass) { S.ui.modal.err = "Λάθος κωδικός. Γράψε τον κωδικό του χρήστη σου."; return false; }
+    if (!inp || inp.value !== v.acct.pass) { S.ui.modal.err = inp && greekKb(inp.value) ? "Γράφεις με ελληνικά! Άλλαξε σε αγγλικά (Alt + Shift)." : "Λάθος κωδικός. Γράψε τον κωδικό του χρήστη σου."; return false; }
     return true;
   }
 
