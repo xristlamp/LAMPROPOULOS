@@ -207,7 +207,7 @@
     if (!/\.ova$/i.test(f)) { m.err = "Το αρχείο πρέπει να τελειώνει σε .ova"; return; }
     S.host.docs = (S.host.docs || []).filter(function (d) { return d.file !== f; }).concat([{ file: f, size: v.phase === "installed" ? "4,6 GB" : "0,1 GB", vm: clone(v) }]);
     S.ui.modal = null; S.flags.exported = f; S.ui.pane = "host";
-    toast("📦 Εξήχθη το " + f + " στα Έγγραφα του host. Μπορείς να το δώσεις σε άλλον (USB, cloud) και να το εισαγάγει στο δικό του VirtualBox.");
+    toast("📦 Εξήχθη το " + f + " (" + (v.phase === "installed" ? "4,6 GB" : "0,1 GB") + ") στα Έγγραφα του host: το βλέπεις εδώ, στο 🧰 Tools. Μπορείς να το δώσεις σε άλλον (USB, cloud) και να το εισαγάγει στο δικό του VirtualBox.");
   };
   A.importdlg = function () { S.ui.menu = null; if (!(S.host.docs || []).length) { toast("Δεν υπάρχει ακόμα αρχείο .ova στα Έγγραφα του host. Κάνε πρώτα File → Export Appliance…"); return; } S.ui.modal = { type: "import", i: 0 }; };
   A.importok = function () {
