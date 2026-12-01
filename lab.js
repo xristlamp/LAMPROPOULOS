@@ -3854,7 +3854,7 @@
             { t: "Ξεκίνα τη VM «Ubuntu · Πειράματα» και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter.", check: function (st) { return st.flags.loggedIn; } },
             { t: "Πάρε snapshot με όνομα «Πριν το πείραμα»", hint: "Στο παράθυρο της VM: Machine → Take Snapshot…", check: function (st) { return st.vms[0].snaps.some(function (s) { return /πειραμα/.test(norm(s.name)); }); } },
             { t: "Μετά το snapshot: φτιάξε στα Έγγραφα το αρχείο ergasia.txt", hint: "Αρχεία → Έγγραφα → ⋮ → Νέο κενό έγγραφο… → ergasia.txt", check: function (st) { return /ergasia/.test(st.flags.docAfterSnap || ""); } },
-            { t: "Διάβασε ΠΡΩΤΑ τι κάνει το script του Άρη", hint: "Αρχεία → Επιφάνεια εργασίας → διπλό κλικ στο katharisma_tou_ari.sh → «Εμφάνιση».", check: function (st) { return st.flags.shRead; } },
+            { t: "Διάβασε ΠΡΩΤΑ τι κάνει το script του Άρη", hint: "Το script είναι στην Επιφάνεια εργασίας: κλείσε τα παράθυρα και θα το δεις πάνω δεξιά στην ταπετσαρία (ή 📁 Αρχεία → Επιφάνεια εργασίας). Διπλό κλικ στο katharisma_tou_ari.sh → «Εμφάνιση».", check: function (st) { return st.flags.shRead; } },
             { t: "Τρέξ' το (ναι, θα χαλάσει τη VM!)", hint: "Διπλό κλικ στο script → «Εκτέλεση» → κωδικός. Μετά Επανεκκίνηση: τι βλέπεις;", check: function (st) { return st.flags.broke; } },
             { t: "Σώσε τη VM: επαναφορά στο snapshot και σύνδεση", hint: "Machine → Power Off → στο Manager: 📸 Snapshots → «Πριν το πείραμα» → Restore → ▶ Start → owl.", check: function (st) { return st.flags.restored && st.flags.loginAfterRestore; } }
           ],

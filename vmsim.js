@@ -790,7 +790,11 @@
     var top = '<div class="ub-top"><button type="button" class="ub-act" data-a="ov">Δραστηριότητες</button><span class="ub-time">' + ["Κυρ", "Δευ", "Τρί", "Τετ", "Πέμ", "Παρ", "Σάβ"][now.getDay()] + " " + two(now.getHours()) + ":" + two(now.getMinutes()) +
       '</span><button type="button" class="ub-tray" data-a="sysmenu">🖧 🔊 ⏻ ▾</button></div>';
     var sys = g.sysmenu ? '<div class="ub-sysm"><b>' + esc(curUser(v).name) + "</b>" + btn("open", "⚙️ Ρυθμίσεις", "ub-mi", "settings") + btn("gpower", "↪ Αποσύνδεση", "ub-mi", "logout") + btn("gpower", "↺ Επανεκκίνηση", "ub-mi", "restart") + btn("gpower", "⏻ Τερματισμός", "ub-mi", "off") + "</div>" : "";
-    var wins = g.active ? appWinHTML(v, g.active) : "";
+    var deskDir = at(g.fs, ["home", g.user, "Επιφάνεια εργασίας"]);
+    var wins = g.active ? appWinHTML(v, g.active) : deskDir ? '<div class="ub-dicons">' + Object.keys(deskDir.c).filter(function (k) { return k[0] !== "."; }).sort().map(function (k) {
+      var n = deskDir.c[k], ico = n.t === "d" ? "📁" : /\.sh$/i.test(k) ? "📜" : /\.png$/i.test(k) ? "🖼" : "📄";
+      return '<button type="button" class="ub-dic" data-a="dsel" data-v="' + esc(k) + '" data-dbl="dopen" title="Διπλό κλικ για άνοιγμα"><i>' + ico + "</i>" + esc(k) + "</button>";
+    }).join("") + "</div>" : "";
     var lowsp = diskFree(v) < 2 ? '<div class="ub-notif">⚠ <b>Λίγος ελεύθερος χώρος στον δίσκο</b> · μένουν ' + gbtxt(diskFree(v)) + " GB " + btn("open", "Εξέταση", "ub-btn", "baobab") + "</div>" : "";
     if (lowsp) S.flags.lowSpaceSeen = 1;
     wins = lowsp + wins;
@@ -798,6 +802,14 @@
     return '<div class="ub-desk' + (g.dark ? " dark" : "") + '" style="--acc:' + g.accent + ";background:" + WALLS[g.wall] + '">' + top + '<div class="ub-main"><div class="ub-dock">' + dock + "</div>" +
       '<div class="ub-work">' + wins + ov + "</div></div>" + sys + "</div>";
   }
+  A.dsel = function () { /* ένα κλικ: απλή επιλογή · το διπλό κλικ ανοίγει (dopen) */ };
+  A.dopen = function (name) {
+    var g = G(), dp = ["home", g.user, "Επιφάνεια εργασίας"], n = at(g.fs, dp.concat(name));
+    if (!n) return;
+    g.files.hist.push(g.files.path); g.files.path = dp; g.files.sel = name;
+    if (n.t === "d") { A.open("files"); A.fgo(ptext(dp.concat(name))); return; }
+    A.fopen(name);
+  };
   A.opencd = function () { var g = G(); A.open("files"); g.files.hist.push(g.files.path); g.files.path = ["__ga"]; };
   function overviewHTML(g) {
     var q = norm(g.q), all = BASE_APPS.map(function (b) { return b[0]; }).concat(Object.keys(g.apps));
@@ -1226,6 +1238,7 @@
     ".w-start{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:min(460px,90%);background:rgba(243,244,246,.97);border-radius:10px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:13px 'Segoe UI',sans-serif;color:#111}",
     ".w-pins{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.w-pin{border:0;background:none;border-radius:8px;padding:8px;width:80px;text-align:center;font:12px 'Segoe UI',sans-serif;cursor:pointer;font-size:12px}.w-pin:hover{background:rgba(0,0,0,.06)}.w-sb{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ddd;padding-top:8px}",
     ".w-win{position:absolute;inset:16px 16px 60px;background:#f3f3f3;color:#111;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;font:13px 'Segoe UI',sans-serif}.w-wt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px}.w-wb{padding:6px 18px;overflow:auto}",
+    ".ub-dicons{display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-end;gap:6px;height:100%}.ub-dic{width:96px;border:1px solid transparent;background:none;color:#fff;border-radius:8px;padding:6px 4px;cursor:pointer;display:grid;justify-items:center;gap:3px;font:12px Ubuntu,sans-serif;text-shadow:0 1px 3px #000;word-break:break-word}.ub-dic i{font-style:normal;font-size:34px}.ub-dic:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)}",
     ".ub-ulist{display:grid;gap:8px;min-width:240px}.ub-ulist button{display:flex;gap:10px;align-items:center;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font:15px Ubuntu,sans-serif}.ub-ulist button:hover{background:rgba(255,255,255,.22)}",
     ".ub-login .ub-btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}",
     ".ub-ava.sm{width:34px;height:34px;font-size:16px;flex:0 0 34px}.ub-userrow{margin:8px 0}",
