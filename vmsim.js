@@ -702,7 +702,8 @@
       case "windesk": return winDeskHTML(v);
       case "broken": return '<div class="vt-black">💥 bash: /usr/lib/modules: No such file or directory<br>💥 gnome-shell: error while loading shared libraries: cannot open shared object file<br><br>Το σύστημα δεν μπορεί να συνεχίσει. Ό,τι έσβησε το script ήταν <b>αρχεία του λειτουργικού</b>.<br><br>' + btn("reset", "↺ Επανεκκίνηση", "vb-btn") + "</div>";
       case "winiso": return '<div class="vt-black">Press any key to boot from CD or DVD..<br><br>(Αυτό είναι το ISO των Windows 11! Για το Ubuntu: Devices ή Settings → Storage → το ubuntu ISO)</div>';
-      case "panic": return '<div class="vt-black">[    2.418273] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)<br>[    2.418911] CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.8.0-45-generic<br>[    2.419102] ---[ end Kernel panic - not syncing: VFS: Unable to mount root fs ]---<br><br><span class="vb-blink">_</span></div>';
+      case "panic": return '<div class="vt-black">[    2.418273] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)<br>[    2.418911] CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.8.0-45-generic<br>[    2.419102] ---[ end Kernel panic - not syncing: VFS: Unable to mount root fs ]---<br><br><span class="vb-blink">_</span>' +
+        '<div class="vt-help">💡 Η VM δεν μπορεί πια να ξεκινήσει: λείπουν αρχεία του ίδιου του Linux. ' + (v.snaps.length ? "Σώσ' τη: <b>Machine → Power Off</b> → στον Manager <b>📸 Snapshots → «" + esc(v.snaps[v.snaps.length - 1].name) + "» → Restore</b> → ▶ Start." : "Δεν υπάρχει snapshot για να γυρίσεις πίσω: στην αληθινή ζωή, επανεγκατάσταση. Εδώ: «↺ Από την αρχή».") + "</div></div>";
       case "grub": return '<div class="vt-grub"><div class="vt-gt">GNU GRUB  version 2.12</div><div class="vt-gm">' +
         btn("grub", "*Try or Install Ubuntu", "vt-gi on", "inst") + '<span class="vt-gi">Ubuntu (safe graphics)</span>' + (v.phase === "installed" ? btn("grub", "Boot from next volume", "vt-gi", "hdd") : "") +
         '</div><div class="vt-gh">Πάτα στη γραμμή που θέλεις (στην αληθινή VM: βελάκια και Enter).</div></div>';
@@ -1160,6 +1161,7 @@
     ".vb-display.small{padding:24px 40px;background:#111}.vb-display.small>.ub-desk{max-width:640px;max-height:480px;margin:auto;font-size:11px}",
     ".vb-status{display:flex;gap:10px;justify-content:flex-end;padding:3px 10px;background:#e8e8e8;font-size:12px}.vb-hk{border:1px solid #aaa;padding:0 6px;border-radius:3px}",
     ".vt-black{background:#000;color:#ccc;font:14px/1.5 Consolas,monospace;padding:20px}.vb-blink{animation:vbb 1s steps(1) infinite}@keyframes vbb{50%{opacity:0}}",
+    ".vt-help{margin-top:24px;padding:10px 12px;border:1px dashed #666;border-radius:6px;color:#ffd166;font:13px 'Segoe UI',sans-serif;max-width:640px}.vt-help b{color:#fff}",
     ".vt-grub{background:#000;color:#ddd;font:14px Consolas,monospace;padding:30px;display:flex;flex-direction:column;align-items:center;gap:14px}.vt-gm{border:1px solid #888;width:min(520px,90%);display:grid}",
     ".vt-gi{border:0;background:none;color:#ddd;text-align:left;font:14px Consolas,monospace;padding:4px 10px;cursor:pointer}.vt-gi.on,.vt-gi:hover{background:#ddd;color:#000}.vt-gh{color:#999;font-size:12px}",
     ".ub-inst{background:#2c001e;display:grid;place-items:center;padding:20px}.ub-card{background:#fafafa;color:#222;border-radius:12px;padding:22px 26px;width:min(560px,94%);box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:Ubuntu,'Segoe UI',sans-serif}",
