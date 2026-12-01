@@ -3931,6 +3931,49 @@
             { q: "Ποιος τερματισμός έκλεισε το kastro2; (ευγενικός / βίαιος)", a: [/βιαι|kill/] },
             { q: "Στο Linux, σε ποιον φάκελο της ρίζας είναι οι ρυθμίσεις του συστήματος;", a: ["/etc", "etc", "/etc/"] }
           ] },
+        { id: "e9disk", type: "vm", preset: "full", tag: "Μέτριο", title: "🧹 Ο δίσκος γέμισε",
+          desc: "Το Kastro δεν αποθηκεύει: ο δίσκος της VM γέμισε. Βρες τι πιάνει τον χώρο με την «Ανάλυση χρήσης δίσκου» και κάνε χώρο, χωρίς να σβήσεις ό,τι χρειάζεται η ομάδα. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter. Διάβασε και το SIMEIOMA στην Επιφάνεια εργασίας.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Άνοιξε την Ανάλυση χρήσης δίσκου", hint: "Πάτα «Εξέταση» στην ειδοποίηση, ή Δραστηριότητες → «ανάλυση».", check: function (st) { return st.flags.baobab; } },
+            { t: "Βρες ποιος φάκελος πιάνει τον περισσότερο χώρο και δες τι έχει μέσα", hint: "Η μεγαλύτερη μπάρα είναι πρώτη. Κλικ πάνω της για να δεις τι έχει μέσα.", check: function (st) { return st.flags["baobab_Λήψεις"]; } },
+            { t: "Στον Κάδο: το ISO, το trailer και το παλιό backup", hint: "Αρχεία → Λήψεις → επιλογή → 🗑 Στον κάδο (ένα-ένα).", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return ["ubuntu-24.04.1-desktop-amd64.iso", "Kastro_trailer_4K.mp4", "palia_backup.zip"].every(function (f) { return !window.VMSIM.api.node(v, h.concat(["Λήψεις", f])); }); } },
+            { t: "Άδειασε τον Κάδο", hint: "Αρχεία → 🗑 Κάδος → Άδειασμα κάδου. Μέχρι τότε, τα αρχεία πιάνουν ακόμα χώρο!", check: function (st) { return st.vms[0].guest.trash.length === 0 && (st.flags.emptied || []).indexOf("ubuntu-24.04.1-desktop-amd64.iso") >= 0; } },
+            { t: "Πάνω από 10 GB ελεύθερα, και το βίντεο του μαθήματος στη θέση του", hint: "Ξαναδές την Ανάλυση χρήσης δίσκου. Το Βίντεο/mathima_08_virtualbox.mp4 πρέπει να υπάρχει.", check: function (st) { var v = st.vms[0], h = window.VMSIM.api.home(v); return window.VMSIM.api.diskFree(v) >= 10 && !!window.VMSIM.api.node(v, h.concat(["Βίντεο", "mathima_08_virtualbox.mp4"])); } }
+          ],
+          asks: [
+            { q: "Πόσα GB ήταν ελεύθερα στην αρχή;", num: 0.1 },
+            { q: "Ποιος φάκελος έπιανε τον περισσότερο χώρο;", a: ["λήψεις", "downloads"] },
+            { q: "Πόσα GB είναι ελεύθερα στο τέλος;", a: function (st) { return [window.VMSIM.api.diskFree(st.vms[0]).toFixed(1)]; } }
+          ] },
+        { id: "e9users", type: "vm", preset: "users", tag: "Μέτριο", title: "👥 Νέος συνάδελφος",
+          desc: "Η Μαρία ξεκινά στην Pixel Owl και θα δουλεύει στην ίδια VM. Φτιάξε της λογαριασμό από τις Ρυθμίσεις και δες τι μπορεί και τι δεν μπορεί να κάνει ένας τυπικός χρήστης. Ο κωδικός σου είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Πρόσθεσε τη Μαρία ως ΤΥΠΙΚΟ χρήστη", hint: "⚙️ Ρυθμίσεις → 👤 Χρήστες → 🔓 Ξεκλείδωμα (owl) → ➕ Προσθήκη χρήστη → Τυπικός, όνομα χρήστη π.χ. maria, δικός της κωδικός.", check: function (st) { return window.VMSIM.api.users(st.vms[0]).some(function (u) { return !u.admin; }); } },
+            { t: "Αποσυνδέσου και συνδέσου ως Μαρία", hint: "Μενού πάνω δεξιά → ↪ Αποσύνδεση → διάλεξε τη Μαρία → ο κωδικός που της έδωσες.", check: function (st) { return window.VMSIM.api.users(st.vms[0]).some(function (u) { return !u.admin && st.flags["user_" + u.user]; }); } },
+            { t: "Ως Μαρία, προσπάθησε να ανοίξεις το σπίτι του mathitis", hint: "Αρχεία → ➕ Άλλες τοποθεσίες → Υπολογιστής → home → mathitis.", check: function (st) { return st.flags.homeDenied === "mathitis"; } },
+            { t: "Ως Μαρία, προσπάθησε να εγκαταστήσεις μια εφαρμογή", hint: "🛍️ App Center → Εγκατάσταση… τι απαντά;", check: function (st) { return !!st.flags.nonAdminInstall; } }
+          ],
+          asks: [
+            { q: "Τι τύπου λογαριασμό έχει ο mathitis;", a: [/διαχειρ|admin/] },
+            { q: "Μπόρεσε η Μαρία να εγκαταστήσει εφαρμογή; (ναι / όχι)", a: ["οχι", "oxi", "no"] },
+            { q: "Σε ποιον φάκελο είναι το «σπίτι» της Μαρίας;", a: function (st) { var u = window.VMSIM.api.users(st.vms[0]).filter(function (x) { return !x.admin; })[0]; return u ? ["/home/" + u.user, "/home/" + u.user + "/"] : []; } }
+          ] },
+        { id: "e9net", type: "vm", preset: "net", tag: "Μέτριο", title: "🌐 Η VM δεν έχει Internet",
+          desc: "«Ο Firefox δεν ανοίγει τίποτα!» Βρες γιατί η VM δεν έχει Internet, διόρθωσέ το στο VirtualBox και δες πώς αλλάζει η διεύθυνσή της ανάλογα με το είδος του δικτύου. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Άνοιξε τον Firefox: τι βλέπεις;", hint: "🦊 στο Dock.", check: function (st) { return st.flags.ffNoNet; } },
+            { t: "Δες στις Ρυθμίσεις → Δίκτυο τι διεύθυνση έχει η VM", hint: "⚙️ Ρυθμίσεις → 🖧 Δίκτυο.", check: function (st) { return st.flags.netSeen_Internal; } },
+            { t: "Διόρθωσέ το: δίκτυο NAT στο VirtualBox, και ξαναδοκίμασε τον Firefox", hint: "Καρτέλα 🗂 Manager → ⚙️ Settings → Network → Attached to: NAT → OK. Μετά, στη VM: Firefox → ↻ Δοκιμή ξανά.", check: function (st) { return st.flags.ffOk === "NAT"; } },
+            { t: "Δοκίμασε και Bridged: τι διεύθυνση παίρνει τώρα η VM;", hint: "Settings → Network → Bridged Adapter → και πάλι Ρυθμίσεις → Δίκτυο μέσα στο Ubuntu.", check: function (st) { return st.flags.netSeen_Bridged; } }
+          ],
+          asks: [
+            { q: "Τι ήταν ρυθμισμένο στην αρχή; (Attached to)", a: [/internal/] },
+            { q: "Η διεύθυνση IPv4 με NAT", a: ["10.0.2.15"] },
+            { q: "Η διεύθυνση IPv4 με Bridged", a: ["192.168.1.57"] }
+          ] },
         { id: "e9b", type: "quiz", tag: "Εύκολο", title: "Το δέντρο καταλόγων",
           desc: "Στο Linux δεν υπάρχουν C: και D:. Όλα ξεκινούν από μία ρίζα, τη / (κάθετο). Πού βρίσκεται το καθένα;",
           hint: "home = σπίτια χρηστών, etc = ρυθμίσεις, bin = εντολές, var = όσα αλλάζουν (log), tmp = προσωρινά, dev = συσκευές.",
@@ -4243,7 +4286,7 @@
     e7a: ["7", [3]], e7b: ["7", [5]], e7c: ["7", [7]], e7d: ["7", [7]], e7e: ["7", [7]], e7f: ["7", [7]], e7g: ["7", [10]], e7h: ["7", [12]],
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
     e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8snap: ["8", [9]], e8clone: ["8", [10]], e8win: ["8", [11]], e8faults: ["8", [12]],
-    e9desk: ["9", [3, 4, 5, 6, 7]], e9b: ["9", [5]],
+    e9desk: ["9", [3, 4, 5, 6, 7]], e9disk: ["9", [8]], e9users: ["9", [9]], e9net: ["9", [10]], e9b: ["9", [5]],
     e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
   };
   function refHTML(e) {

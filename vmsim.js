@@ -39,7 +39,7 @@
   };
   var BASE_APPS = [   // [id, όνομα, εικονίδιο]
     ["files", "Αρχεία", "📁"], ["firefox", "Firefox", "🦊"], ["appcenter", "App Center", "🛍️"], ["settings", "Ρυθμίσεις", "⚙️"],
-    ["sysmon", "Παρακολούθηση συστήματος", "📊"], ["editor", "Επεξεργαστής κειμένου", "📝"], ["terminal", "Τερματικό", "🖥️"]
+    ["sysmon", "Παρακολούθηση συστήματος", "📊"], ["baobab", "Ανάλυση χρήσης δίσκου", "📀"], ["editor", "Επεξεργαστής κειμένου", "📝"], ["terminal", "Τερματικό", "🖥️"]
   ];
   var XDG = ["Επιφάνεια εργασίας", "Έγγραφα", "Λήψεις", "Εικόνες", "Μουσική", "Βίντεο", "Δημόσιο", "Πρότυπα"];
 
@@ -111,6 +111,22 @@
       st.vms.push(installedVM({ name: "Ubuntu · Άρης", ga: true }, "aris", "owl", function (home) {
         home.c["Έγγραφα"].c["project_kastro.txt"] = F("Kastro 2 · σημειώσεις του Άρη\nΕπίπεδα: 3 · Boss: δράκος\n");
       }));
+    } else if (name === "full") {
+      st.vms.push(installedVM({ name: "Ubuntu · Γεμάτος δίσκος", ga: true }, "mathitis", "owl", function (home) {
+        var dl = home.c["Λήψεις"].c;
+        dl["ubuntu-24.04.1-desktop-amd64.iso"] = F("", 6100000000); dl["Kastro_trailer_4K.mp4"] = F("", 3400000000); dl["palia_backup.zip"] = F("", 2800000000); dl["setup_old.exe"] = F("", 4194304);
+        home.c["Βίντεο"].c["mathima_08_virtualbox.mp4"] = F("", 1200000000);
+        home.c["Επιφάνεια εργασίας"].c["SIMEIOMA.txt"] = F("Ο δίσκος γέμισε και το Kastro δεν αποθηκεύει!\nΣβήσε ό,τι δεν χρειάζεται: τα παλιά downloads.\nΜΗΝ σβήσεις το βίντεο του μαθήματος (Βίντεο), το θέλουμε!\n- Άρης\n");
+      }));
+      var gf = st.vms[0].guest;
+      gf.diskBase = 9.9;
+      gf.trash.push({ name: "old_project.zip", from: ["home", "mathitis", "Λήψεις"], n: F("", 1500000000) });
+    } else if (name === "users") {
+      st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl", function (home) {
+        home.c["Έγγραφα"].c["misthodosia.txt"] = F("Μισθοδοσία Pixel Owl · ΕΜΠΙΣΤΕΥΤΙΚΟ\n");
+      }));
+    } else if (name === "net") {
+      st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true, net: "Internal Network" }, "mathitis", "owl"));
     } else if (name === "desk") {
       st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl", function (home) {
         home.c[".simeioma.txt"] = F("Καλή αρχή στην Pixel Owl!\nΟ κωδικός της ημέρας είναι: OWL-42\n- Άρης\n");
@@ -203,7 +219,7 @@
   };
   A.setok = function () {
     var v = vm(), d = S.ui.modal.d;
-    if (v.state === "on") { S.ui.modal = null; return; }
+    if (v.state === "on") { if (v.net !== d.net) { v.net = d.net; S.flags.netChanged = d.net; toast("Το δίκτυο της VM άλλαξε σε «" + d.net + "», ενώ τρέχει (το VirtualBox το επιτρέπει)."); } S.ui.modal = null; return; }
     ["name", "ram", "cpus", "iso", "isoIn", "net", "vram", "efi", "secure", "tpm", "disk", "mac"].forEach(function (k) { v[k] = d[k]; });
     if (d.isoIn && !d.iso) v.isoIn = false;
     S.ui.modal = null; S.flags.settingsChanged = 1;
@@ -324,10 +340,13 @@
   A.iset = function (val, el) { running().inst[el.getAttribute("data-k")] = val; };
   A.restartnow = function () { var v = running(); v.screen = "remove"; };
   A.removeok = function () { var v = running(); v.isoIn = false; v.screen = "login"; };
+  A.pickuser = function (u) { running().loginAs = u; running().loginErr = 0; };
   A.login = function () {
     var v = running(), inp = root.querySelector(".ub-pass"), p = inp ? inp.value : "";
-    if (p !== v.acct.pass) { v.loginErr = 1; toast(greekKb(p) ? "Γράφεις με ελληνικά! Άλλαξε το πληκτρολόγιο σε αγγλικά (Alt + Shift) και ξαναδοκίμασε." : "Λάθος κωδικός. Είναι αυτός που έδωσες στην εγκατάσταση."); return; }
+    var us = v.guest ? users(v) : [], u = us.filter(function (x) { return x.user === (v.loginAs || v.acct.user); })[0] || { user: v.acct.user, pass: v.acct.pass };
+    if (p !== u.pass) { v.loginErr = 1; toast(greekKb(p) ? "Γράφεις με ελληνικά! Άλλαξε το πληκτρολόγιο σε αγγλικά (Alt + Shift) και ξαναδοκίμασε." : "Λάθος κωδικός. Είναι αυτός που έδωσες στην εγκατάσταση."); return; }
     v.loginErr = 0; v.screen = "desk"; S.flags.loggedIn = 1; S.flags["login_" + v.name] = 1;
+    if (v.guest) { if (v.guest.user !== u.user) { v.guest.user = u.user; v.guest.files = { path: ["home", u.user], hist: [], sel: null, hidden: false, clip: null, search: false, q: "" }; v.guest.wins = []; v.guest.active = null; } S.flags["user_" + u.user] = 1; }
     if (v.clonedFrom) S.flags.loginClone = v.name;
     if (S.flags.restored) S.flags.loginAfterRestore = 1;
     if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; }
@@ -377,7 +396,7 @@
     var v = running(), g = G(); g.sysmenu = false;
     if (m === "off") { A.poweroff(); return; }
     if (m === "restart") { g.wins = []; g.active = null; if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; S.flags.gaReboot = 1; } v.screen = "login"; return; }
-    if (m === "logout") { g.wins = []; g.active = null; v.screen = "login"; }
+    if (m === "logout") { g.wins = []; g.active = null; v.screen = "login"; v.loginAs = null; S.flags.loggedOut = 1; }
   };
   A.pin = function (id) { var g = G(), i = g.dock.indexOf(id); if (i < 0) g.dock.push(id); else g.dock.splice(i, 1); };
 
@@ -388,6 +407,7 @@
     if (p === "~") path = ["home", g.user];
     else if (p && p[0] === "~") path = ["home", g.user].concat(p.slice(2).split("/").filter(Boolean));
     if (p === "__trash" || p === "__other" || p === "__ga") path = [p];
+    if (path[0] === "home" && path[1] && path[1] !== g.user && running()) { toast("Δεν έχετε τα απαραίτητα δικαιώματα για να δείτε τα περιεχόμενα του «" + path[1] + "»."); S.flags.homeDenied = path[1]; return; }
     if (path[0] === "root") { toast("Δεν έχετε τα απαραίτητα δικαιώματα για να δείτε τα περιεχόμενα του «root»."); S.flags.rootDenied = 1; return; }
     f.hist.push(f.path); f.path = path; f.sel = null; f.search = false; f.q = "";
     if (path[0] === "etc") S.flags.visitedEtc = 1;
@@ -473,21 +493,47 @@
     if (!authOk()) return;
     var v = running(); S.ui.modal = null; v.gaStage = 3; v.gaProg = 0; startTimer();
   };
+  function users(v) { var g = v.guest; if (!g.users) g.users = [{ name: v.acct.name, user: v.acct.user, pass: v.acct.pass, admin: true }]; return g.users; }
+  function curUser(v) { var us = users(v); return us.filter(function (u) { return u.user === v.guest.user; })[0] || us[0]; }
+  function homeSize(n) { return !n ? 0 : n.t === "f" ? (n.sz || 0) : Object.keys(n.c).reduce(function (t, k) { return t + homeSize(n.c[k]); }, 0); }
+  function diskUsed(v) { var g = v.guest; return (g.diskBase || 10.6) + (homeSize(g.fs.c.home) + g.trash.reduce(function (t, x) { return t + homeSize(x.n); }, 0)) / 1e9; }
+  function diskFree(v) { return Math.max(0, v.disk - diskUsed(v)); }
+  function gbtxt(x) { return x.toFixed(1).replace(".", ","); }
+  function guestNet(v) {
+    return v.net === "NAT" ? { ip: "10.0.2.15", gw: "10.0.2.2", inet: true, kind: "NAT" } : v.net === "Bridged Adapter" ? { ip: "192.168.1.57", gw: "192.168.1.1", inet: true, kind: "Bridged" }
+      : v.net === "Host-only Adapter" ? { ip: "192.168.56.101", gw: "—", inet: false, kind: "Host-only" } : { ip: "", gw: "—", inet: false, kind: "Internal" };
+  }
   function greekKb(s) { return /[Ͱ-Ͽἀ-῿]/.test(s || ""); }
   function authOk() {
-    var v = running(), inp = root.querySelector(".ub-auth");
-    if (!inp || inp.value !== v.acct.pass) { S.ui.modal.err = inp && greekKb(inp.value) ? "Γράφεις με ελληνικά! Άλλαξε σε αγγλικά (Alt + Shift)." : "Λάθος κωδικός. Γράψε τον κωδικό του χρήστη σου."; return false; }
+    var v = running(), inp = root.querySelector(".ub-auth"), cu = v.guest ? curUser(v) : { pass: v.acct.pass, admin: true, user: v.acct.user };
+    if (!cu.admin) { S.ui.modal.err = "Ο χρήστης «" + cu.user + "» δεν είναι διαχειριστής: δεν μπορεί να κάνει αλλαγές για όλο το σύστημα."; S.flags.nonAdminAuth = 1; return false; }
+    if (!inp || inp.value !== cu.pass) { S.ui.modal.err = inp && greekKb(inp.value) ? "Γράφεις με ελληνικά! Άλλαξε σε αγγλικά (Alt + Shift)." : "Λάθος κωδικός. Γράψε τον κωδικό του χρήστη σου."; return false; }
     return true;
   }
 
   // Ρυθμίσεις, App Center, Παρακολούθηση συστήματος, Επεξεργαστής
+  A.uunlock = function () { S.ui.modal = { type: "auth", t: "Απαιτείται πιστοποίηση για αλλαγές στους χρήστες.", act: "uunlockok" }; };
+  A.uunlockok = function () { if (!authOk()) return; G().usersUnlocked = true; S.ui.modal = null; };
+  A.uadd = function () { S.ui.modal = { type: "uadd", kind: "std", name: "", user: "", pass: "" }; };
+  A.uaddok = function () {
+    var v = running(), g = G(), m = S.ui.modal, us = users(v);
+    m.name = (m.name || "").trim(); m.user = (m.user || "").trim();
+    if (!m.name || !m.user || !m.pass) { m.err = "Συμπλήρωσε ονοματεπώνυμο, όνομα χρήστη και κωδικό."; return; }
+    if (!/^[a-z][-a-z0-9_]*$/.test(m.user)) { m.err = "Όνομα χρήστη: μόνο μικρά λατινικά, αριθμοί, - και _ (π.χ. maria)."; return; }
+    if (us.some(function (u) { return u.user === m.user; })) { m.err = "Υπάρχει ήδη χρήστης με αυτό το όνομα."; return; }
+    us.push({ name: m.name, user: m.user, pass: m.pass, admin: m.kind === "admin" });
+    var home = D({ ".bashrc": F("# ~/.bashrc\n") }); XDG.forEach(function (k) { home.c[k] = D(); });
+    g.fs.c.home.c[m.user] = home;
+    S.flags.userAdded = m.user; S.flags.userAddedAdmin = m.kind === "admin"; S.ui.modal = null;
+    toast("👤 Ο χρήστης «" + m.user + "» φτιάχτηκε, με δικό του «σπίτι» /home/" + m.user + ".");
+  };
   A.spanel = function (p) { G().settings.panel = p; if (p === "about") S.flags.aboutSeen = 1; };
   A.dark = function (v_) { G().dark = v_ === "1"; if (G().dark) S.flags.dark = 1; };
   A.accent = function (c) { G().accent = c; S.flags.accent = 1; };
   A.wall = function (i) { G().wall = +i; S.flags.wall = 1; };
   A.res = function (r) { var v = running(); if (!v.ga && r !== "800x600" && r !== "1024x768") return; v.res = r; };
   A.install = function (id) { S.ui.modal = { type: "auth", t: "Απαιτείται πιστοποίηση για εγκατάσταση λογισμικού.", act: "installok", v: id }; };
-  A.installok = function () { if (!authOk()) return; var g = G(); g.appc.busy = S.ui.modal.v; g.appc.prog = 0; S.ui.modal = null; startTimer(); };
+  A.installok = function () { if (!authOk()) { if (S.flags.nonAdminAuth) S.flags.nonAdminInstall = curUser(running()).user; return; } var g = G(); g.appc.busy = S.ui.modal.v; g.appc.prog = 0; S.ui.modal = null; startTimer(); };
   A.uninstall = function (id) { var g = G(); delete g.apps[id]; g.dock = g.dock.filter(function (d) { return d !== id; }); A.wclose(id); S.flags["removed_" + id] = 1; };
   A.ptab = function (t) { G().sysmon.tab = t; };
   A.psel = function (pid) { G().sysmon.sel = +pid; };
@@ -724,6 +770,11 @@
     return '<div class="w-desk">' + set + start + '<div class="w-bar">' + btn("wstart", "⊞", "w-tb") + '<span class="w-tb">🔍</span><span class="w-tb">📁</span><span class="w-tb">🌐</span>' + btn("wsettings", "⚙️", "w-tb") + "</div></div>";
   }
   function loginHTML(v) {
+    var us = v.guest ? users(v) : [];
+    if (us.length > 1 && !v.loginAs) return '<div class="ub-login"><div class="ub-clock">' + two(new Date().getHours()) + ":" + two(new Date().getMinutes()) + '</div><div class="ub-ulist">' +
+      us.map(function (u) { return '<button type="button" data-a="pickuser" data-v="' + esc(u.user) + '"><span class="ub-ava sm">' + esc(u.name[0].toUpperCase()) + "</span>" + esc(u.name) + "</button>"; }).join("") + "</div></div>";
+    if (us.length > 1) { var lu = us.filter(function (x) { return x.user === v.loginAs; })[0]; if (lu) return '<div class="ub-login"><div class="ub-clock">' + two(new Date().getHours()) + ":" + two(new Date().getMinutes()) + '</div><div class="ub-user"><div class="ub-ava">' + esc(lu.name[0].toUpperCase()) + "</div><b>" + esc(lu.name) + "</b>" +
+      '<input class="ub-pass vb-autofocus" type="password" placeholder="Κωδικός" data-enter="login">' + btn("login", "Σύνδεση →", "ub-btn pri") + btn("pickuser", "← Άλλος χρήστης", "ub-btn ghost", "") + (v.loginErr ? '<p class="ub-err">Λάθος κωδικός</p>' : "") + "</div></div>"; }
     return '<div class="ub-login"><div class="ub-clock">' + two(new Date().getHours()) + ":" + two(new Date().getMinutes()) + '</div><div class="ub-user"><div class="ub-ava">' + esc((v.acct.name || "?")[0].toUpperCase()) + "</div><b>" + esc(v.acct.name) + "</b>" +
       '<input class="ub-pass vb-autofocus" type="password" placeholder="Κωδικός" data-enter="login">' + btn("login", "Σύνδεση →", "ub-btn pri") + (v.loginErr ? '<p class="ub-err">Λάθος κωδικός</p>' : "") + "</div></div>";
   }
@@ -738,8 +789,11 @@
       '<button type="button" class="ub-di grid" data-a="ov" title="Εμφάνιση εφαρμογών">⋮⋮⋮</button>';
     var top = '<div class="ub-top"><button type="button" class="ub-act" data-a="ov">Δραστηριότητες</button><span class="ub-time">' + ["Κυρ", "Δευ", "Τρί", "Τετ", "Πέμ", "Παρ", "Σάβ"][now.getDay()] + " " + two(now.getHours()) + ":" + two(now.getMinutes()) +
       '</span><button type="button" class="ub-tray" data-a="sysmenu">🖧 🔊 ⏻ ▾</button></div>';
-    var sys = g.sysmenu ? '<div class="ub-sysm"><b>' + esc(v.acct.name) + "</b>" + btn("open", "⚙️ Ρυθμίσεις", "ub-mi", "settings") + btn("gpower", "↪ Αποσύνδεση", "ub-mi", "logout") + btn("gpower", "↺ Επανεκκίνηση", "ub-mi", "restart") + btn("gpower", "⏻ Τερματισμός", "ub-mi", "off") + "</div>" : "";
+    var sys = g.sysmenu ? '<div class="ub-sysm"><b>' + esc(curUser(v).name) + "</b>" + btn("open", "⚙️ Ρυθμίσεις", "ub-mi", "settings") + btn("gpower", "↪ Αποσύνδεση", "ub-mi", "logout") + btn("gpower", "↺ Επανεκκίνηση", "ub-mi", "restart") + btn("gpower", "⏻ Τερματισμός", "ub-mi", "off") + "</div>" : "";
     var wins = g.active ? appWinHTML(v, g.active) : "";
+    var lowsp = diskFree(v) < 2 ? '<div class="ub-notif">⚠ <b>Λίγος ελεύθερος χώρος στον δίσκο</b> · μένουν ' + gbtxt(diskFree(v)) + " GB " + btn("open", "Εξέταση", "ub-btn", "baobab") + "</div>" : "";
+    if (lowsp) S.flags.lowSpaceSeen = 1;
+    wins = lowsp + wins;
     var ov = g.overview ? overviewHTML(g) : "";
     return '<div class="ub-desk' + (g.dark ? " dark" : "") + '" style="--acc:' + g.accent + ";background:" + WALLS[g.wall] + '">' + top + '<div class="ub-main"><div class="ub-dock">' + dock + "</div>" +
       '<div class="ub-work">' + wins + ov + "</div></div>" + sys + "</div>";
@@ -761,8 +815,10 @@
     else if (id === "settings") body = settingsHTML(v);
     else if (id === "appcenter") body = appcHTML(g);
     else if (id === "sysmon") body = sysmonHTML(v);
+    else if (id === "baobab") body = baobabHTML(v);
     else if (id === "editor") body = editorHTML(g);
-    else if (id === "firefox") body = '<div class="ub-ff"><div class="ub-url">🔒 intranet.pixelowl.gr</div><div class="ub-page"><h2>🦉 Pixel Owl · Intranet</h2><p>Η VM βγαίνει στο Internet μέσω του host (δίκτυο <b>NAT</b>, IP 10.0.2.15).</p><p>Νέα της εβδομάδας: το Kastro 2 κρασάρει στο επίπεδο 3. Ο Άρης ψάχνει τις εικόνες του…</p></div></div>';
+    else if (id === "firefox" && !guestNet(v).inet) { S.flags.ffNoNet = 1; body = '<div class="ub-ff"><div class="ub-url">intranet.pixelowl.gr</div><div class="ub-page"><h2>🔌 Χμμ. Δεν μπορούμε να βρούμε αυτόν τον ιστότοπο.</h2><p>Ο Firefox δεν μπορεί να συνδεθεί με τον διακομιστή στο intranet.pixelowl.gr.</p><p>Αν η διεύθυνση είναι σωστή: ελέγξτε τη σύνδεση δικτύου.</p>' + btn("open", "↻ Δοκιμή ξανά", "ub-btn", "firefox") + "</div></div>"; }
+    else if (id === "firefox") { var nt2 = guestNet(v); S.flags.ffOk = nt2.kind; body = '<div class="ub-ff"><div class="ub-url">🔒 intranet.pixelowl.gr</div><div class="ub-page"><h2>🦉 Pixel Owl · Intranet</h2><p>Συνδέθηκες από τη διεύθυνση <b>' + nt2.ip + "</b> (" + nt2.kind + ').</p><p>Νέα της εβδομάδας: το Kastro 2 κρασάρει στο επίπεδο 3. Ο Άρης ψάχνει τις εικόνες του…</p></div></div>'; }
     else body = '<div class="ub-appsplash"><div>' + a.ico + "</div><h2>" + esc(a.name) + "</h2><p>" + esc(APPS[id] ? APPS[id].d : "") + "</p><small>Η εφαρμογή «άνοιξε». Στην αληθινή VM εδώ θα δούλευες!</small></div>";
     var tabs = g.wins.length > 1 ? '<div class="ub-wtabs">' + g.wins.map(function (w) { var x = appInfo(w); return '<button type="button" class="' + (w === id ? "on" : "") + '" data-a="wfocus" data-v="' + w + '">' + x.ico + " " + esc(x.name) + "</button>"; }).join("") + "</div>" : "";
     return tabs + '<div class="ub-win"><div class="ub-wt"><b>' + a.ico + " " + esc(a.name) + "</b>" + btn("wclose", "✕", "ub-x", id) + '</div><div class="ub-wb">' + body + "</div></div>";
@@ -796,7 +852,7 @@
       var hits = null;
       if (f.search && f.q) {
         hits = []; var q = norm(f.q);
-        (function walk(n, pp) { Object.keys(n.c).forEach(function (k) { if (k[0] === "." && !f.hidden) return; var c = n.c[k], np = pp.concat(k); if (norm(k).indexOf(q) >= 0) hits.push(np); if (c.t === "d" && np[0] !== "root") walk(c, np); }); })(dir, p);
+        (function walk(n, pp) { Object.keys(n.c).forEach(function (k) { if (k[0] === "." && !f.hidden) return; var c = n.c[k], np = pp.concat(k); if (norm(k).indexOf(q) >= 0) hits.push(np); if (c.t === "d" && np[0] !== "root" && !(np[0] === "home" && np[1] && np[1] !== g.user)) walk(c, np); }); })(dir, p);
         S.flags.searched = (S.flags.searched || 0) + 1;
       }
       main = hits ? '<p class="ub-empty">Αποτελέσματα για «' + esc(f.q) + "» μέσα στο " + esc(ptext(p).replace("/home/" + g.user, "~")) + ": " + hits.length + "</p>" +
@@ -817,6 +873,17 @@
   }
   A.fjump = function (p) { var g = G(), arr = p.split("/").filter(Boolean); A.fgo("/" + arr.slice(0, -1).join("/")); g.files.sel = arr[arr.length - 1]; S.flags.foundBySearch = arr[arr.length - 1]; };
 
+  function baobabHTML(v) {
+    var g = v.guest, used = diskUsed(v), free = diskFree(v), home = at(g.fs, ["home", g.user]), path = g.baobab || [];
+    var dir = at(home, path) || home, ks = Object.keys(dir.c).map(function (k) { return [k, homeSize(dir.c[k]), dir.c[k].t]; }).sort(function (a, b) { return b[1] - a[1]; });
+    var max = Math.max(1, ks.length ? ks[0][1] : 1), trash = g.trash.reduce(function (t, x) { return t + homeSize(x.n); }, 0);
+    S.flags.baobab = 1;
+    return '<div class="ub-sm"><h3>📀 Ανάλυση χρήσης δίσκου</h3><div class="ub-bar"><span>/</span><i><b style="width:' + Math.round(used / v.disk * 100) + '%;background:' + (free < 2 ? "#c01c28" : "var(--acc)") + '"></b></i><span>' + gbtxt(used) + " από " + v.disk + " GB</span></div>" +
+      '<p class="vb-note">Ελεύθερα: <b>' + gbtxt(free) + " GB</b> · στον Κάδο: <b>" + gbtxt(trash / 1e9) + " GB</b> (πιάνουν χώρο μέχρι να αδειάσει!)</p>" +
+      '<div class="ub-crumbs">' + btn("bpath", "🏠 " + esc(g.user), "", "") + path.map(function (seg, i) { return "<i>/</i>" + btn("bpath", esc(seg), "", path.slice(0, i + 1).join("/")); }).join("") + "</div>" +
+      '<table class="ub-proc">' + ks.map(function (k) { return '<tr' + (k[2] === "d" ? ' data-a="bpath" data-v="' + esc(path.concat(k[0]).join("/")) + '"' : "") + "><td>" + (k[2] === "d" ? "📁 " : "📄 ") + esc(k[0]) + '</td><td style="width:45%"><div class="ub-bar" style="grid-template-columns:1fr"><i><b style="width:' + Math.round(k[1] / max * 100) + '%"></b></i></div></td><td>' + (k[1] >= 1e8 ? gbtxt(k[1] / 1e9) + " GB" : Math.round(k[1] / 1024) + " KB") + "</td></tr>"; }).join("") + "</table></div>";
+  }
+  A.bpath = function (p) { var g = G(); g.baobab = p ? p.split("/") : []; if (g.baobab.length) S.flags["baobab_" + g.baobab[0]] = 1; };
   function editorHTML(g) {
     var e = g.edit; if (!e) return '<p class="ub-empty">Άνοιξε ένα αρχείο κειμένου από τα Αρχεία (διπλό κλικ).</p>';
     var n = at(g.fs, e.path); if (!n) return '<p class="ub-empty">Το αρχείο δεν υπάρχει πια.</p>';
@@ -825,14 +892,18 @@
   }
   function settingsHTML(v) {
     var g = v.guest, p = g.settings.panel, side = [["net", "🖧 Δίκτυο"], ["look", "🎨 Εμφάνιση"], ["disp", "🖥 Οθόνες"], ["users", "👤 Χρήστες"], ["about", "ℹ️ Σχετικά"]], body = "";
-    if (p === "net") body = "<h3>Δίκτυο</h3><table class=\"vb-kv\"><tr><th>Ενσύρματο</th><td>✅ Συνδεδεμένο · 1000 Mb/s</td></tr><tr><th>Διεύθυνση IPv4</th><td>10.0.2.15</td></tr><tr><th>Προεπιλεγμένη πύλη</th><td>10.0.2.2</td></tr></table><p class=\"vb-note\">Το VirtualBox δίνει στη VM μια ιδιωτική διεύθυνση (NAT): η VM βγαίνει στο Internet «πίσω» από τον host.</p>";
+    if (p === "net") { var nt = guestNet(v); S.flags["netSeen_" + nt.kind] = 1; body = "<h3>Δίκτυο</h3><table class=\"vb-kv\"><tr><th>Ενσύρματο</th><td>" + (nt.ip ? "✅ Συνδεδεμένο · 1000 Mb/s" : "⚠ Συνδεδεμένο, αλλά χωρίς διεύθυνση (κανείς δεν μοιράζει IP εδώ)") + "</td></tr><tr><th>Διεύθυνση IPv4</th><td>" + (nt.ip || "—") +
+      "</td></tr><tr><th>Προεπιλεγμένη πύλη</th><td>" + nt.gw + "</td></tr><tr><th>Internet</th><td>" + (nt.inet ? "✅ ναι" : "❌ όχι") + "</td></tr></table><p class=\"vb-note\">Η κάρτα δικτύου της VM συνδέεται όπως ορίζει το VirtualBox (Settings → Network → Attached to): " +
+      { NAT: "<b>NAT</b>: ιδιωτική διεύθυνση, βγαίνει στο Internet «πίσω» από τον host.", Bridged: "<b>Bridged</b>: σαν ξεχωριστός υπολογιστής στο δίκτυο του εργαστηρίου, με δική του διεύθυνση από το router.", "Host-only": "<b>Host-only</b>: μιλά μόνο με τον host, όχι με το Internet.", Internal: "<b>Internal Network</b>: κλειστό δίκτυο μόνο ανάμεσα σε VM. Κανένα Internet, κανείς δεν δίνει διεύθυνση." }[nt.kind] + "</p>"; }
     if (p === "look") body = "<h3>Εμφάνιση</h3><div class=\"ub-two\">" + btn("dark", "☀️ Ανοιχτόχρωμο", "ub-big" + (!g.dark ? " on" : ""), "0") + btn("dark", "🌙 Σκοτεινό", "ub-big" + (g.dark ? " on" : ""), "1") + "</div><h4>Χρώμα έμφασης</h4><div class=\"ub-sw\">" +
       ["#E95420", "#3584E4", "#2EC27E", "#9141AC", "#E01B24", "#F6D32D"].map(function (c) { return '<button type="button" data-a="accent" data-v="' + c + '" style="background:' + c + '"' + (g.accent === c ? ' class="on"' : "") + "></button>"; }).join("") +
       "</div><h4>Ταπετσαρία</h4><div class=\"ub-sw wall\">" + WALLS.map(function (w, i) { return '<button type="button" data-a="wall" data-v="' + i + '" style="background:' + w + '"' + (g.wall === i ? ' class="on"' : "") + "></button>"; }).join("") + "</div>";
     if (p === "disp") body = "<h3>Οθόνες</h3><table class=\"vb-kv\"><tr><th>Οθόνη</th><td>VirtualBox Graphics Adapter</td></tr><tr><th>Ανάλυση</th><td>" +
       (v.ga ? "Αυτόματη: ακολουθεί το μέγεθος του παραθύρου της VM ✅" : "800 × 600 (4:3) · δεν αλλάζει με το παράθυρο") + "</td></tr></table>" +
       (v.ga ? "" : '<p class="vb-note">⚠ Χωρίς <b>Guest Additions</b> η οθόνη μένει μικρή. Στο παράθυρο της VM: <b>Devices → Insert Guest Additions CD image…</b></p>');
-    if (p === "users") body = "<h3>Χρήστες</h3><div class=\"ub-userrow\"><div class=\"ub-ava\">" + esc(v.acct.name[0].toUpperCase()) + "</div><div><b>" + esc(v.acct.name) + "</b><br><small>" + esc(v.acct.user) + " · Διαχειριστής</small></div></div><p class=\"vb-note\">Ο πρώτος χρήστης της εγκατάστασης είναι <b>διαχειριστής</b>: γι' αυτό του ζητά κωδικό για εγκαταστάσεις (Εργαστήριο 10: sudo).</p>";
+    if (p === "users") body = "<h3>Χρήστες</h3>" + (g.usersUnlocked ? btn("uadd", "➕ Προσθήκη χρήστη…", "ub-btn pri") : btn("uunlock", "🔓 Ξεκλείδωμα για αλλαγές…", "ub-btn")) +
+      users(v).map(function (u) { return '<div class="ub-userrow"><div class="ub-ava sm">' + esc(u.name[0].toUpperCase()) + "</div><div><b>" + esc(u.name) + (u.user === g.user ? " (εσύ)" : "") + "</b><br><small>" + esc(u.user) + " · " + (u.admin ? "Διαχειριστής" : "Τυπικός χρήστης") + "</small></div></div>"; }).join("") +
+      "<p class=\"vb-note\">Ο πρώτος χρήστης της εγκατάστασης είναι <b>διαχειριστής</b>: μόνο αυτός αλλάζει πράγματα για όλο το σύστημα (εγκαταστάσεις, χρήστες). Εργαστήριο 10: sudo.</p>";
     if (p === "about") body = "<h3>Σχετικά</h3><div class=\"ub-logo\">ubuntu<sup>®</sup></div><table class=\"vb-kv\">" +
       [["Όνομα συσκευής", v.acct.host || "ubuntu-vm"], ["Μοντέλο υλικού", "innotek GmbH VirtualBox"], ["Μνήμη", gib(v.ram).replace(".", ",") + " GiB"], ["Επεξεργαστής", "Intel® Core™ i5-4570 × " + v.cpus],
         ["Χωρητικότητα δίσκου", v.disk + ",0 GB"], ["Όνομα ΛΣ", "Ubuntu 24.04.1 LTS"], ["Τύπος ΛΣ", "64-bit"], ["Παραθυρικό σύστημα", "Wayland"], ["Εικονικοποίηση", "Oracle"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>";
@@ -870,7 +941,12 @@
     if (m.type === "confirm") inner = '<div class="vb-dlg"><p>' + esc(m.t) + '</p><div class="vb-dnav">' + btn("close", "Άκυρο", "vb-btn") + btn(m.act, "OK", "vb-btn pri") + "</div></div>";
     if (m.type === "snap") inner = '<div class="vb-dlg"><h3>📸 Take Snapshot</h3><label class="vb-f"><span>Snapshot Name</span><input class="vb-autofocus" data-f="m_name" value="' + esc(m.name) + '" data-enter="snapok"></label><div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("snapok", "OK", "vb-btn pri") + "</div></div>";
     if (m.type === "name") inner = '<div class="vb-dlg ub"><h3>' + esc(m.t) + '</h3><input class="vb-autofocus ub-in" data-f="m_v" value="' + esc(m.v) + '" data-enter="' + m.act + '">' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn(m.act, "OK", "ub-btn pri") + "</div></div>";
-    if (m.type === "auth") inner = '<div class="vb-dlg ub"><h3>🔒 Απαιτείται πιστοποίηση</h3><p>' + esc(m.t) + '</p><p><b>' + esc(running().acct.name) + '</b></p><input class="vb-autofocus ub-in ub-auth" type="password" placeholder="Κωδικός" data-enter="' + m.act + '">' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn(m.act, "Πιστοποίηση", "ub-btn pri") + "</div></div>";
+    if (m.type === "uadd") inner = '<div class="vb-dlg ub"><h3>➕ Προσθήκη χρήστη</h3><label class="vb-chk"><input type="radio" name="ukind" data-a="cset" data-k="kind" value="std"' + (m.kind === "std" ? " checked" : "") + '> <b>Τυπικός</b>: δουλεύει, αλλά δεν αλλάζει το σύστημα</label>' +
+      '<label class="vb-chk"><input type="radio" name="ukind" data-a="cset" data-k="kind" value="admin"' + (m.kind === "admin" ? " checked" : "") + '> <b>Διαχειριστής</b>: εγκαθιστά, φτιάχνει χρήστες</label>' +
+      '<label class="ub-field"><span>Ονοματεπώνυμο</span><input class="vb-autofocus" data-f="u_name" value="' + esc(m.name) + '"></label><label class="ub-field"><span>Όνομα χρήστη</span><input data-f="u_user" value="' + esc(m.user) + '" placeholder="π.χ. maria"></label>' +
+      '<label class="ub-field"><span>Κωδικός</span><input data-f="u_pass" type="password" value="' + esc(m.pass) + '"></label>' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") +
+      '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn("uaddok", "Προσθήκη", "ub-btn pri") + "</div></div>";
+    if (m.type === "auth") inner = '<div class="vb-dlg ub"><h3>🔒 Απαιτείται πιστοποίηση</h3><p>' + esc(m.t) + '</p><p><b>' + esc(running().guest ? curUser(running()).name : running().acct.name) + '</b></p><input class="vb-autofocus ub-in ub-auth" type="password" placeholder="Κωδικός" data-enter="' + m.act + '">' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn(m.act, "Πιστοποίηση", "ub-btn pri") + "</div></div>";
     if (m.type === "clone") inner = '<div class="vb-dlg"><h3>🐑 Clone Virtual Machine</h3><label class="vb-f"><span>Name:</span><input class="vb-autofocus" data-f="m_cname" value="' + esc(m.name) + '"></label>' +
       '<label class="vb-f"><span>MAC Address Policy:</span><select data-a="cset" data-k="mac"><option value="keep"' + (m.mac === "keep" ? " selected" : "") + '>Include all network adapter MAC addresses</option><option value="new"' + (m.mac === "new" ? " selected" : "") + ">Generate new MAC addresses for all network adapters</option></select></label>" +
       '<label class="vb-chk"><input type="radio" name="ctype" data-a="cset" data-k="ctype" value="full"' + (m.ctype === "full" ? " checked" : "") + '> <b>Full clone</b>: πλήρες, ανεξάρτητο αντίγραφο του δίσκου</label>' +
@@ -931,7 +1007,7 @@
     if (t === "general") body = '<h4>General</h4><label class="vb-f"><span>Name:</span><input data-f="d_name" data-k="name" value="' + esc(d.name) + '"></label>';
     return '<div class="vb-dlg wide"><h3>⚙️ ' + esc(v.name) + " - Settings</h3>" + (lock ? '<p class="ub-err">⚠ Η VM τρέχει: οι περισσότερες ρυθμίσεις αλλάζουν μόνο όταν είναι κλειστή (Machine → Power Off).</p>' : "") +
       '<div class="vb-settabs">' + [["general", "General"], ["system", "System"], ["storage", "Storage"], ["network", "Network"]].map(function (x) { return btn("settab", x[1], t === x[0] ? "on" : "", x[0]); }).join("") + "</div>" +
-      '<fieldset' + (lock ? " disabled" : "") + ">" + body + "</fieldset>" + '<div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("setok", "OK", "vb-btn pri") + "</div></div>";
+      '<fieldset' + (lock && t !== "network" ? " disabled" : "") + ">" + body + "</fieldset>" + '<div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("setok", "OK", "vb-btn pri") + "</div></div>";
   }
 
   // ================= έλεγχος αποστολών =================
@@ -981,6 +1057,7 @@
       if (f.indexOf("i_") === 0) { running().inst[k] = t.value; return; }
       if (f === "m_name") { S.ui.modal.name = t.value; return; }
       if (f === "m_cname") { S.ui.modal.name = t.value; return; }
+      if (f.indexOf("u_") === 0) { S.ui.modal[f.slice(2)] = t.value; return; }
       if (f === "m_file") { S.ui.modal.file = t.value; return; }
       if (f.indexOf("w_") === 0) { running().winst[k] = t.value; return; }
       if (f === "m_v") { S.ui.modal.v = t.value; return; }
@@ -1006,6 +1083,8 @@
     node: function (v, path) { return v && v.guest ? at(v.guest.fs, path) : null; },
     home: function (v) { return v && v.guest ? ["home", v.guest.user] : []; },
     countFiles: function (n) { return countFiles(n); },
+    diskFree: function (v) { return diskFree(v); },
+    users: function (v) { return users(v); },
     gib: gib
   };
   window.VMSIM = {
@@ -1147,6 +1226,10 @@
     ".w-start{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:min(460px,90%);background:rgba(243,244,246,.97);border-radius:10px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:13px 'Segoe UI',sans-serif;color:#111}",
     ".w-pins{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.w-pin{border:0;background:none;border-radius:8px;padding:8px;width:80px;text-align:center;font:12px 'Segoe UI',sans-serif;cursor:pointer;font-size:12px}.w-pin:hover{background:rgba(0,0,0,.06)}.w-sb{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ddd;padding-top:8px}",
     ".w-win{position:absolute;inset:16px 16px 60px;background:#f3f3f3;color:#111;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;font:13px 'Segoe UI',sans-serif}.w-wt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px}.w-wb{padding:6px 18px;overflow:auto}",
+    ".ub-ulist{display:grid;gap:8px;min-width:240px}.ub-ulist button{display:flex;gap:10px;align-items:center;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font:15px Ubuntu,sans-serif}.ub-ulist button:hover{background:rgba(255,255,255,.22)}",
+    ".ub-login .ub-btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}",
+    ".ub-ava.sm{width:34px;height:34px;font-size:16px;flex:0 0 34px}.ub-userrow{margin:8px 0}",
+    ".ub-notif{background:#fff4e5;color:#7a3e00;border:1px solid #f0b76b;border-radius:10px;padding:6px 10px;margin-bottom:8px;display:flex;gap:8px;align-items:center;font-size:12.5px}",
     ".vb-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#1d1b2f;color:#fff;padding:8px 36px 8px 14px;border-radius:10px;font-size:13px;max-width:88%;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.35)}.vb-toast button{position:absolute;right:6px;top:6px;border:0;background:none;color:#fff;cursor:pointer}"
   ].join("\n");
   document.head.appendChild(css);
