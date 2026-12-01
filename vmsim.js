@@ -78,8 +78,9 @@
   }
 
   // ================= αρχικές καταστάσεις (presets) =================
+  function newMac() { var h = Math.floor(Math.random() * 0xffffff).toString(16).toUpperCase(); while (h.length < 6) h = "0" + h; return "080027" + h; }
   function newVM(o) {
-    var v = { name: "Ubuntu", iso: "ubuntu", isoIn: true, skip: true, ram: 4096, cpus: 2, efi: false, disk: 25, prealloc: false, net: "NAT", vram: 16,
+    var v = { name: "Ubuntu", iso: "ubuntu", isoIn: true, skip: true, ram: 4096, cpus: 2, efi: false, tpm: "none", secure: false, mac: newMac(), disk: 25, prealloc: false, net: "NAT", vram: 16,
       state: "off", phase: "new", screen: "boot", inst: null, acct: null, ga: false, gaStage: 0, clip: "Disabled", snaps: [], broken: false, guest: null, auto: false };
     for (var k in o) v[k] = o[k];
     return v;
@@ -99,6 +100,17 @@
       v4.snaps.push({ name: "Πριν το πείραμα", when: "07/12 17:40", data: snapData(v4) });
       v4.broken = true;
       st.vms.push(v4);
+    } else if (name === "win") {
+      st.vms.push(newVM({ name: "Windows 11 · Δοκιμή", iso: "win", ram: 2048, cpus: 1, disk: 32, efi: false, tpm: "none", secure: false }));
+    } else if (name === "snap") {
+      st.vms.push(installedVM({ name: "Ubuntu · Πειράματα", ga: true }, "mathitis", "owl", function (home) {
+        home.c["Επιφάνεια εργασίας"].c["katharisma_tou_ari.sh"] = F("#!/bin/bash\n# «Καθαρίζει» τον δίσκο για να τρέχει πιο γρήγορα το Kastro (Άρης)\nsudo rm -rf /boot /usr/lib/modules\necho Έτοιμο, πιο γρήγορο από ποτέ!\n");
+        home.c["Επιφάνεια εργασίας"].c["SIMEIOMA.txt"] = F("Γράφτηκε από τον Άρη:\nΒρήκα ένα script που «επιταχύνει» το Ubuntu. Τρέξ' το, είναι ασφαλές (νομίζω...).\n");
+      }));
+    } else if (name === "clone") {
+      st.vms.push(installedVM({ name: "Ubuntu · Άρης", ga: true }, "aris", "owl", function (home) {
+        home.c["Έγγραφα"].c["project_kastro.txt"] = F("Kastro 2 · σημειώσεις του Άρη\nΕπίπεδα: 3 · Boss: δράκος\n");
+      }));
     } else if (name === "desk") {
       st.vms.push(installedVM({ name: "Ubuntu · Pixel Owl", ga: true }, "mathitis", "owl", function (home) {
         home.c[".simeioma.txt"] = F("Καλή αρχή στην Pixel Owl!\nΟ κωδικός της ημέρας είναι: OWL-42\n- Άρης\n");
@@ -158,11 +170,41 @@
     toast("Η VM «" + d.name + "» φτιάχτηκε. Πάτα ▶ Start για να ξεκινήσει.");
   };
   A.settings = function () { var v = vm(); if (!v) return; S.ui.modal = { type: "set", tab: "system", d: clone(v) }; };
-  A.settab = function (t) { S.ui.modal.tab = t; };
+  A.settab = function (t) { S.ui.modal.tab = t; if (t === "network") { S.flags.macSeen = S.flags.macSeen || []; if (S.flags.macSeen.indexOf(S.ui.modal.d.name) < 0) S.flags.macSeen.push(S.ui.modal.d.name); } };
+  A.newmac = function () { S.ui.modal.d.mac = newMac(); };
+  A.clonedlg = function () { var v = vm(); if (!v) return; if (v.state === "on") { toast("Κλείσε πρώτα τη VM."); return; } S.ui.modal = { type: "clone", name: v.name + " Clone", mac: "new", ctype: "full" }; };
+  A.cset = function (val, el) { S.ui.modal[el.getAttribute("data-k")] = val; };
+  A.cloneok = function () {
+    var v = vm(), m = S.ui.modal, n = (m.name || "").trim();
+    if (!n) { m.err = "Γράψε όνομα για τον κλώνο."; return; }
+    if (S.vms.some(function (x) { return x.name === n; })) { m.err = "Υπάρχει ήδη VM με αυτό το όνομα."; return; }
+    var c = clone(v);
+    c.name = n; c.state = "off"; c.screen = "boot"; c.snaps = []; c.clonedFrom = v.name; c.ctype = m.ctype; c.macNew = m.mac === "new";
+    if (c.macNew) c.mac = newMac();
+    S.vms.push(c); S.ui.sel = S.vms.length - 1; S.ui.modal = null;
+    S.flags.cloned = (S.flags.cloned || 0) + 1;
+    toast("🐑 Ο κλώνος «" + n + "» είναι έτοιμος" + (m.ctype === "linked" ? " (linked: μοιράζεται τον δίσκο του αρχικού, πιάνει λίγο χώρο)." : " (full: δικό του αντίγραφο όλου του δίσκου)."));
+  };
+  A.exportdlg = function () { S.ui.menu = null; var v = vm(); if (!v) { toast("Διάλεξε πρώτα μια VM."); return; } S.ui.modal = { type: "export", file: v.name.replace(/[^\w\u0370-\u03ff-]+/g, "_") + ".ova", fmt: "Open Virtualization Format 2.0" }; };
+  A.exportok = function () {
+    var v = vm(), m = S.ui.modal, f = (m.file || "").trim();
+    if (!/\.ova$/i.test(f)) { m.err = "Το αρχείο πρέπει να τελειώνει σε .ova"; return; }
+    S.host.docs = (S.host.docs || []).filter(function (d) { return d.file !== f; }).concat([{ file: f, size: v.phase === "installed" ? "4,6 GB" : "0,1 GB", vm: clone(v) }]);
+    S.ui.modal = null; S.flags.exported = f; S.ui.pane = "host";
+    toast("📦 Εξήχθη το " + f + " στα Έγγραφα του host. Μπορείς να το δώσεις σε άλλον (USB, cloud) και να το εισαγάγει στο δικό του VirtualBox.");
+  };
+  A.importdlg = function () { S.ui.menu = null; if (!(S.host.docs || []).length) { toast("Δεν υπάρχει ακόμα αρχείο .ova στα Έγγραφα του host. Κάνε πρώτα File → Export Appliance…"); return; } S.ui.modal = { type: "import", i: 0 }; };
+  A.importok = function () {
+    var d = S.host.docs[+S.ui.modal.i], c = clone(d.vm), n = c.name + " (imported)";
+    while (S.vms.some(function (x) { return x.name === n; })) n += "+";
+    c.name = n; c.state = "off"; c.screen = "boot"; c.snaps = []; c.mac = newMac(); c.importedFrom = d.file;
+    S.vms.push(c); S.ui.sel = S.vms.length - 1; S.ui.pane = "details"; S.ui.modal = null; S.flags.imported = n;
+    toast("📥 Η VM «" + n + "» εισήχθη από το " + d.file + ".");
+  };
   A.setok = function () {
     var v = vm(), d = S.ui.modal.d;
     if (v.state === "on") { S.ui.modal = null; return; }
-    ["name", "ram", "cpus", "iso", "isoIn", "net", "vram"].forEach(function (k) { v[k] = d[k]; });
+    ["name", "ram", "cpus", "iso", "isoIn", "net", "vram", "efi", "secure", "tpm", "disk", "mac"].forEach(function (k) { v[k] = d[k]; });
     if (d.isoIn && !d.iso) v.isoIn = false;
     S.ui.modal = null; S.flags.settingsChanged = 1;
   };
@@ -185,8 +227,19 @@
     }
     v.state = "on"; S.ui.tab = "vm"; boot(v);
   };
+  function winMissing(v) {
+    var m = [];
+    if (v.ram < 4096) m.push("Μνήμη: τουλάχιστον 4096 MB (έχει " + v.ram + ")");
+    if (v.cpus < 2) m.push("Επεξεργαστές: τουλάχιστον 2 (έχει " + v.cpus + ")");
+    if (v.disk < 64) m.push("Δίσκος: τουλάχιστον 64 GB (έχει " + v.disk + ")");
+    if (!v.efi) m.push("UEFI: «Enable EFI» (System)");
+    if (v.tpm !== "2.0") m.push("TPM 2.0 (System → TPM Version)");
+    if (!v.secure) m.push("Secure Boot (System)");
+    return m;
+  }
   function boot(v) {
     if (crawling(v)) S.flags.crawled = 1;
+    if (v.phase === "installed" && v.os === "win") { v.screen = "wlogin"; return; }
     if (v.phase === "installed") {
       if (v.isoIn && v.iso && !v.gaIso) { v.screen = "grub"; return; }
       v.screen = v.broken ? "panic" : "login";
@@ -195,7 +248,11 @@
       return;
     }
     if (!v.isoIn || !v.iso) { v.screen = "nomedia"; S.flags.noMedia = 1; return; }
-    if (v.iso === "win") { v.screen = "winiso"; return; }
+    if (v.iso === "win") {
+      var miss = winMissing(v);
+      if (miss.length) { v.screen = "win11no"; S.flags.winNo = miss.length; S.flags.winNoFirst = S.flags.winNoFirst || miss.length; return; }
+      v.screen = "wsetup"; v.winst = { step: 1, ed: "Windows 11 Pro", lic: false, kind: "custom", name: "", pass: "", prog: 0, err: "" }; return;
+    }
     v.screen = "grub";
   }
   A.poweroff = function () {
@@ -230,7 +287,7 @@
   A.restoreok = function () {
     var v = vm(), sn = v.snaps[+S.ui.modal.v], d = clone(sn.data);
     for (var k in d) v[k] = d[k];
-    v.broken = false; S.ui.modal = null; S.flags.restored = sn.name;
+    v.broken = false; S.ui.modal = null; S.flags.restored = sn.name; S.flags.loginAfterRestore = 0;
     toast("↺ Η VM γύρισε στο «" + sn.name + "».");
   };
   A.snapdel = function (i) { vm().snaps.splice(+i, 1); };
@@ -270,9 +327,34 @@
   A.login = function () {
     var v = running(), inp = root.querySelector(".ub-pass"), p = inp ? inp.value : "";
     if (p !== v.acct.pass) { v.loginErr = 1; toast(greekKb(p) ? "Γράφεις με ελληνικά! Άλλαξε το πληκτρολόγιο σε αγγλικά (Alt + Shift) και ξαναδοκίμασε." : "Λάθος κωδικός. Είναι αυτός που έδωσες στην εγκατάσταση."); return; }
-    v.loginErr = 0; v.screen = "desk"; S.flags.loggedIn = 1;
+    v.loginErr = 0; v.screen = "desk"; S.flags.loggedIn = 1; S.flags["login_" + v.name] = 1;
+    if (v.clonedFrom) S.flags.loginClone = v.name;
+    if (S.flags.restored) S.flags.loginAfterRestore = 1;
     if (v.gaStage === 2) { v.ga = true; v.gaStage = 0; }
   };
+
+  // ---- Windows 11 (εγκατάσταση και επιφάνεια)
+  A.wsnext = function () {
+    var v = running(), w = v.winst; w.err = "";
+    if (w.step === 5 && !w.lic) { w.err = "Πρέπει να αποδεχτείς τους όρους άδειας χρήσης."; return; }
+    if (w.step === 6 && w.kind === "upgrade") { w.err = "Η αναβάθμιση δεν είναι διαθέσιμη: δεν υπάρχει προηγούμενη έκδοση των Windows στον δίσκο. Διάλεξε «Προσαρμοσμένη»."; return; }
+    if (w.step === 7) { v.screen = "winstalling"; w.prog = 0; startTimer(); return; }
+    if (w.step === 9) {
+      if (!w.name || !w.pass) { w.err = "Γράψε όνομα και κωδικό."; return; }
+      v.phase = "installed"; v.os = "win"; v.isoIn = false; v.acct = { name: w.name, user: w.name, pass: w.pass, host: "DESKTOP-PXLOWL" }; v.wg = { start: false, settings: false };
+      v.screen = "windesk"; S.flags.winInstalled = 1; S.flags.loggedIn = 1; return;
+    }
+    w.step++;
+  };
+  A.wsset = function (val, el) { var w = running().winst, k = el.getAttribute("data-k"); w[k] = el.type === "checkbox" ? el.checked : val; };
+  A.wlogin = function () {
+    var v = running(), inp = root.querySelector(".ub-pass"), p = inp ? inp.value : "";
+    if (p !== v.acct.pass) { v.loginErr = 1; toast(greekKb(p) ? "Γράφεις με ελληνικά! Άλλαξε σε αγγλικά (Alt + Shift)." : "Λάθος κωδικός."); return; }
+    v.loginErr = 0; v.screen = "windesk"; v.wg = { start: false, settings: false };
+  };
+  A.wstart = function () { var v = running(); v.wg.start = !v.wg.start; };
+  A.wsettings = function () { var v = running(); v.wg.start = false; v.wg.settings = true; S.flags.winAbout = 1; };
+  A.wclosewin = function () { running().wg.settings = false; };
 
   // ---- μέσα στο Ubuntu
   function G() { var v = running(); return v && v.guest; }
@@ -319,6 +401,7 @@
     if (/\.txt$|^\./.test(name) && n.x != null && !n.sz) n.sz = 1;
     if (/\.png$/i.test(name)) { g.edit = { path: p, img: true }; A.open("editor"); return; }
     if (/\.exe$/i.test(name)) { toast("Αυτό είναι πρόγραμμα των Windows (.exe): στο Ubuntu δεν τρέχει."); return; }
+    if (/\.sh$/i.test(name)) { S.ui.modal = { type: "sh", name: name, path: p }; return; }
     g.edit = { path: p }; A.open("editor");
     if (name[0] === ".") S.flags.readHidden = name;
     S.flags["read_" + name] = 1;
@@ -329,6 +412,22 @@
   A.fhidden = function () { var f = G().files; f.hidden = !f.hidden; if (f.hidden) S.flags.showHidden = 1; S.ui.menu = null; };
   A.fsearch = function () { var f = G().files; f.search = !f.search; f.q = ""; };
   A.fnew = function () { S.ui.menu = null; if (!canWrite(G(), G().files.path)) { toast("Εδώ γράφει μόνο ο διαχειριστής (root). Φτιάξε φακέλους στο σπίτι σου."); return; } S.ui.modal = { type: "name", t: "Νέος φάκελος", v: "Νέος φάκελος", act: "fnewok" }; };
+  A.fnewdoc = function () { S.ui.menu = null; if (!canWrite(G(), G().files.path)) { toast("Εδώ γράφει μόνο ο διαχειριστής (root)."); return; } S.ui.modal = { type: "name", t: "Νέο κενό έγγραφο", v: "Νέο έγγραφο.txt", act: "fnewdocok" }; };
+  A.fnewdocok = function () {
+    var g = G(), v = running(), n = (S.ui.modal.v || "").trim(), dir = at(FS(), g.files.path);
+    if (!n || /\//.test(n)) return;
+    if (dir.c[n]) { S.ui.modal.err = "Υπάρχει ήδη αρχείο με αυτό το όνομα."; return; }
+    dir.c[n] = F("Εργασία της ημέρας: να μη χαθεί!\n"); S.ui.modal = null; g.files.sel = n;
+    S.flags.newDoc = n; if (v.snaps.length) S.flags.docAfterSnap = n;
+  };
+  A.shshow = function () { var m = S.ui.modal, g = G(); S.ui.modal = null; g.edit = { path: m.path }; A.open("editor"); S.flags.shRead = 1; };
+  A.shrun = function () { var m = S.ui.modal; S.ui.modal = { type: "auth", t: "Το «" + m.name + "» ζητά δικαιώματα διαχειριστή (sudo) για να τρέξει.", act: "shrunok" }; };
+  A.shrunok = function () {
+    if (!authOk()) return;
+    var v = running(), g = G(); S.ui.modal = null;
+    v.broken = true; g.wins = []; g.active = null; v.screen = "broken";
+    S.flags.broke = 1; S.flags.hadSnap = v.snaps.length > 0;
+  };
   A.fnewok = function () {
     var g = G(), n = (S.ui.modal.v || "").trim(), dir = at(FS(), g.files.path);
     if (!n || /\//.test(n)) return;
@@ -420,6 +519,12 @@
           S.flags.installed = 1;
         }
       }
+      if (v && v.screen === "winstalling") {
+        busy = true;
+        var wdur = Math.max(6, Math.min(30, 14 * (4096 / v.ram) * (2 / v.cpus)));
+        v.winst.prog = Math.min(100, v.winst.prog + 100 / (wdur * 5));
+        if (v.winst.prog >= 100) { v.screen = "wsetup"; v.winst.step = 9; }
+      }
       var g = v && v.guest;
       if (v && v.gaStage === 3) { busy = true; v.gaProg = (v.gaProg || 0) + 4; if (v.gaProg >= 100) { v.gaStage = 2; toast("Τα Guest Additions εγκαταστάθηκαν. Κάνε επανεκκίνηση της VM (μενού πάνω δεξιά → Επανεκκίνηση) για να ενεργοποιηθούν."); } }
       if (g && g.appc.busy) { busy = true; g.appc.prog += 7; if (g.appc.prog >= 100) { g.apps[g.appc.busy] = 1; S.flags["inst_" + g.appc.busy] = 1; toast(APPS[g.appc.busy].ico + " Το " + APPS[g.appc.busy].name + " εγκαταστάθηκε."); g.appc.busy = null; } }
@@ -486,9 +591,9 @@
     else if (!v) pane = '<div class="vb-welcome"><h3>Welcome to VirtualBox!</h3><p>Δεν υπάρχει ακόμη καμία εικονική μηχανή. Πάτα <b>New</b> για να φτιάξεις την πρώτη σου.</p></div>';
     else if (S.ui.pane === "snaps") pane = snapsPane(v);
     else pane = detailsPane(v);
-    return '<div class="vb-mgr"><div class="vb-menubar"><span>File</span><span>Machine</span><span>Help</span></div>' +
+    return '<div class="vb-mgr"><div class="vb-menubar"><span class="vb-mi">' + btn("menu", "File", "vb-mbtn" + (S.ui.menu === "mfile" ? " on" : ""), "mfile") + (S.ui.menu === "mfile" ? '<span class="vb-dd">' + btn("importdlg", "📥 Import Appliance…", "vb-ddi") + btn("exportdlg", "📦 Export Appliance…", "vb-ddi") + "</span>" : "") + "</span><span>Machine</span><span>Help</span></div>" +
       '<div class="vb-tool">' + btn("newvm", "✨<br>New", "vb-tb") + btn("settings", "⚙️<br>Settings", "vb-tb", null, v ? "" : " disabled") + btn("del", "🗑<br>Remove", "vb-tb", null, v ? "" : " disabled") +
-      btn("start", "▶️<br>Start", "vb-tb go", null, v ? "" : " disabled") + btn("pane", "📸<br>Snapshots", "vb-tb", "snaps", v ? "" : " disabled") + "</div>" +
+      btn("clonedlg", "🐑<br>Clone", "vb-tb", null, v ? "" : " disabled") + btn("start", "▶️<br>Start", "vb-tb go", null, v ? "" : " disabled") + btn("pane", "📸<br>Snapshots", "vb-tb", "snaps", v ? "" : " disabled") + "</div>" +
       '<div class="vb-body"><div class="vb-list"><button type="button" class="vb-vm tools' + (S.ui.pane === "host" ? " on" : "") + '" data-a="pane" data-v="host"><span class="vb-vmi">🧰</span><b>Tools</b><small>ο υπολογιστής μου (host)</small></button>' + list + "</div>" +
       '<div class="vb-pane">' + pane + "</div></div></div>";
   }
@@ -498,7 +603,8 @@
       [["Υπολογιστής", h.model], ["Λειτουργικό", h.os], ["Επεξεργαστής", h.cpu], ["Πυρήνες", h.cpus], ["Μνήμη RAM", h.ram + " MB (" + h.ram / 1024 + " GB)"], ["Δίσκος", h.disk + " GB · ελεύθερα " + h.free + " GB"],
         ["Εικονικοποίηση (VT-x)", h.vtx ? "✅ Enabled" : "⛔ Disabled στο BIOS"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
       '<p class="vb-note">Κανόνας: μια VM παίρνει <b>το πολύ τη μισή</b> RAM και τους μισούς πυρήνες του host. Αλλιώς «σέρνονται» και οι δύο.</p>' +
-      btn("bios", "⚙ Επανεκκίνηση στο BIOS του host", "vb-btn") + "</div>";
+      btn("bios", "⚙ Επανεκκίνηση στο BIOS του host", "vb-btn") +
+      ((S.host.docs || []).length ? '<h4>📂 Έγγραφα του host (εξαγωγές)</h4><table class="vb-kv">' + S.host.docs.map(function (d) { return "<tr><th>📦 " + esc(d.file) + "</th><td>" + d.size + "</td></tr>"; }).join("") + "</table>" : "") + "</div>";
   }
   function detailsPane(v) {
     function sec(t, rows) { return '<div class="vb-sec"><h4>' + t + '</h4><table class="vb-kv">' + rows.map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</table></div>"; }
@@ -508,7 +614,8 @@
       sec("System", [["Base Memory:", v.ram + " MB" + (load !== "green" ? ' <span class="vb-warn ' + load + '">⚠ πολλή για αυτόν τον host</span>' : "")], ["Processors:", v.cpus], ["Boot Order:", "Floppy, Optical, Hard Disk"]]) +
       sec("Display", [["Video Memory:", v.vram + " MB"], ["Graphics Controller:", "VMSVGA"]]) +
       sec("Storage", [["IDE Secondary Device 0:", "[Optical Drive] " + (v.isoIn && v.iso ? ISO[v.iso].file : v.gaIso && v.isoIn ? GA_ISO : "Empty")], ["SATA Port 0:", v.disk ? esc(v.name) + ".vdi (Normal, " + v.disk + ",00 GB)" : "—"]]) +
-      sec("Network", [["Adapter 1:", "Intel PRO/1000 MT Desktop (" + v.net + ")"]]) +
+      sec("Network", [["Adapter 1:", "Intel PRO/1000 MT Desktop (" + v.net + ")"], ["MAC:", v.mac || "—"]]) +
+      (v.clonedFrom ? sec("Clone", [["Από:", esc(v.clonedFrom)], ["Τύπος:", v.ctype === "linked" ? "Linked clone" : "Full clone"]]) : "") +
       sec("Snapshots", [["", v.snaps.length ? v.snaps.map(function (s) { return "📸 " + esc(s.name); }).join("<br>") : "—"]]) + "</div>";
   }
   function snapsPane(v) {
@@ -541,6 +648,13 @@
   function screenHTML(v) {
     switch (v.screen) {
       case "nomedia": return '<div class="vt-black">No bootable medium found! Please insert a bootable medium and reboot.<br><br><span class="vb-blink">_</span></div>';
+      case "win11no": return '<div class="w-setup"><div class="w-card"><h2>Windows 11 Setup</h2><h3>This PC can\'t run Windows 11</h3><p>This PC doesn\'t meet the minimum system requirements to install this version of Windows.</p>' +
+        '<div class="w-help"><b>🔎 Η προσομοίωση σου λέει τι λείπει:</b><ul>' + winMissing(v).map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>Κλείσε τη VM (Machine → Power Off), διόρθωσε στο ⚙️ Settings και ξεκίνα πάλι.</div></div></div>";
+      case "wsetup": return winSetupHTML(v);
+      case "winstalling": return '<div class="w-setup"><div class="w-card"><h2>Εγκατάσταση των Windows</h2><p>' + ["Αντιγραφή αρχείων των Windows", "Προετοιμασία αρχείων για εγκατάσταση", "Εγκατάσταση δυνατοτήτων", "Εγκατάσταση ενημερώσεων", "Ολοκλήρωση"][Math.min(4, Math.floor(v.winst.prog / 20))] + "…</p>" + prog(v.winst.prog) + '<p class="ub-tip">Τα Windows θέλουν περισσότερο χώρο και μνήμη από το Ubuntu: 64 GB δίσκο, 4 GB RAM, TPM 2.0.</p></div></div>';
+      case "wlogin": return '<div class="w-lock"><div class="ub-clock">' + two(new Date().getHours()) + ":" + two(new Date().getMinutes()) + '</div><div class="ub-user"><div class="ub-ava w">' + esc(v.acct.name[0].toUpperCase()) + "</div><b>" + esc(v.acct.name) + '</b><input class="ub-pass vb-autofocus" type="password" placeholder="Κωδικός πρόσβασης" data-enter="wlogin">' + btn("wlogin", "→", "w-btn") + (v.loginErr ? '<p class="ub-err">Λάθος κωδικός</p>' : "") + "</div></div>";
+      case "windesk": return winDeskHTML(v);
+      case "broken": return '<div class="vt-black">💥 bash: /usr/lib/modules: No such file or directory<br>💥 gnome-shell: error while loading shared libraries: cannot open shared object file<br><br>Το σύστημα δεν μπορεί να συνεχίσει. Ό,τι έσβησε το script ήταν <b>αρχεία του λειτουργικού</b>.<br><br>' + btn("reset", "↺ Επανεκκίνηση", "vb-btn") + "</div>";
       case "winiso": return '<div class="vt-black">Press any key to boot from CD or DVD..<br><br>(Αυτό είναι το ISO των Windows 11! Για το Ubuntu: Devices ή Settings → Storage → το ubuntu ISO)</div>';
       case "panic": return '<div class="vt-black">[    2.418273] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)<br>[    2.418911] CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.8.0-45-generic<br>[    2.419102] ---[ end Kernel panic - not syncing: VFS: Unable to mount root fs ]---<br><br><span class="vb-blink">_</span></div>';
       case "grub": return '<div class="vt-grub"><div class="vt-gt">GNU GRUB  version 2.12</div><div class="vt-gm">' +
@@ -585,6 +699,30 @@
       '<div class="ub-nav">' + (s > 1 ? btn("iback", "Πίσω", "ub-btn") : "<span></span>") + btn("inext", s === 11 ? "Εγκατάσταση" : "Επόμενο", "ub-btn pri") + "</div></div></div>";
   }
 
+  function winSetupHTML(v) {
+    var w = v.winst, s = w.step, body = "";
+    function radio(k, val, label, sub) { return '<label class="ub-radio' + (w[k] === val ? " on" : "") + '"><input type="radio" name="w' + k + '" data-a="wsset" data-k="' + k + '" value="' + esc(val) + '"' + (w[k] === val ? " checked" : "") + "><span><b>" + label + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span></label>"; }
+    if (s === 1) body = "<h2>Εγκατάσταση των Windows</h2><table class=\"ub-rev\"><tr><th>Γλώσσα</th><td>Ελληνικά</td></tr><tr><th>Μορφή ώρας και νομίσματος</th><td>Ελληνικά (Ελλάδα)</td></tr><tr><th>Πληκτρολόγιο</th><td>Ελληνικά</td></tr></table>";
+    if (s === 2) body = "<h2>Windows 11</h2><p>Έτοιμοι για εγκατάσταση.</p>";
+    if (s === 3) body = '<h2>Ενεργοποίηση των Windows</h2><label class="ub-field"><span>Κλειδί προϊόντος</span><input placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" disabled></label><p class="ub-tip">Για δοκιμαστική VM: «Δεν έχω κλειδί προϊόντος» (Επόμενο). Τα Windows θα ζητούν ενεργοποίηση αργότερα.</p>';
+    if (s === 4) body = "<h2>Επιλέξτε έκδοση</h2>" + radio("ed", "Windows 11 Home", "Windows 11 Home") + radio("ed", "Windows 11 Pro", "Windows 11 Pro", "Για επαγγελματίες και εταιρείες") + radio("ed", "Windows 11 Education", "Windows 11 Education");
+    if (s === 5) body = '<h2>Όροι άδειας χρήσης</h2><div class="w-lic">ΟΡΟΙ ΑΔΕΙΑΣ ΧΡΗΣΗΣ ΛΟΓΙΣΜΙΚΟΥ ΤΗΣ MICROSOFT · WINDOWS 11 … Το λογισμικό παραχωρείται με άδεια χρήσης, δεν πωλείται … (Αυτή είναι η διαφορά από το ΕΛ/ΛΑΚ του Εργαστηρίου 1!)</div><label class="ub-check"><input type="checkbox" data-a="wsset" data-k="lic" value="1"' + (w.lic ? " checked" : "") + "> Αποδέχομαι τους όρους άδειας χρήσης</label>";
+    if (s === 6) body = "<h2>Τύπος εγκατάστασης</h2>" + radio("kind", "upgrade", "Αναβάθμιση", "Κρατά αρχεία και εφαρμογές από προηγούμενη έκδοση") + radio("kind", "custom", "Προσαρμοσμένη: μόνο εγκατάσταση των Windows", "Για νέο, άδειο δίσκο");
+    if (s === 7) body = '<h2>Πού θέλετε να εγκαταστήσετε τα Windows;</h2><table class="ub-proc"><tr><th>Όνομα</th><th>Συνολικό μέγεθος</th><th>Ελεύθερος χώρος</th></tr><tr class="sel"><td>Μονάδα δίσκου 0 Μη εκχωρημένος χώρος</td><td>' + v.disk + ",0 GB</td><td>" + v.disk + ",0 GB</td></tr></table>";
+    if (s === 9) body = '<h2>Ποιος θα χρησιμοποιεί αυτή τη συσκευή;</h2><label class="ub-field"><span>Όνομα</span><input data-f="w_name" data-k="name" value="' + esc(w.name) + '" placeholder="π.χ. mathitis"></label><label class="ub-field"><span>Κωδικός πρόσβασης</span><input data-f="w_pass" data-k="pass" type="password" value="' + esc(w.pass) + '"></label><p class="ub-tip">Τοπικός λογαριασμός, μόνο για τη δοκιμαστική VM.</p>';
+    return '<div class="w-setup"><div class="w-card"><div class="ub-steps">Windows Setup · βήμα ' + Math.min(s, 8) + " από 8</div>" + body + (w.err ? '<p class="ub-err">⚠ ' + esc(w.err) + "</p>" : "") +
+      '<div class="ub-nav"><span></span>' + btn("wsnext", s === 2 ? "Εγκατάσταση τώρα" : s === 3 ? "Δεν έχω κλειδί προϊόντος" : s === 9 ? "Τέλος" : "Επόμενο", "w-btn") + "</div></div></div>";
+  }
+  function winDeskHTML(v) {
+    var g = v.wg || {};
+    var start = g.start ? '<div class="w-start"><b>Καρφιτσωμένα</b><div class="w-pins">' + btn("wsettings", "⚙️<br>Ρυθμίσεις", "w-pin") + '<span class="w-pin">📁<br>Εξερεύνηση</span><span class="w-pin">🌐<br>Edge</span><span class="w-pin">🛍️<br>Store</span></div>' +
+      '<div class="w-sb"><span>👤 ' + esc(v.acct.name) + "</span>" + btn("poweroff", "⏻", "w-btn") + "</div></div>" : "";
+    var set = g.settings ? '<div class="w-win"><div class="w-wt"><b>⚙️ Ρυθμίσεις</b>' + btn("wclosewin", "✕", "ub-x") + '</div><div class="w-wb"><h3>Σύστημα › Πληροφορίες</h3><h4>Προδιαγραφές συσκευής</h4><table class="vb-kv">' +
+      [["Όνομα συσκευής", "DESKTOP-PXLOWL"], ["Επεξεργαστής", "Intel(R) Core(TM) i5-4570 CPU @ 3.20GHz (" + v.cpus + " επεξεργαστές)"], ["Εγκατεστημένη RAM", (v.ram / 1024).toFixed(2).replace(".", ",") + " GB"],
+        ["Τύπος συστήματος", "Λειτουργικό σύστημα 64 bit"], ["Κατασκευαστής · Μοντέλο", "innotek GmbH · VirtualBox"]].map(function (r) { return "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") +
+      '</table><h4>Προδιαγραφές των Windows</h4><table class="vb-kv"><tr><th>Έκδοση</th><td>' + esc((v.winst && v.winst.ed) || "Windows 11 Pro") + "</td></tr><tr><th>Έκδοση ενημέρωσης</th><td>24H2</td></tr><tr><th>Αποθήκευση</th><td>" + v.disk + " GB</td></tr></table></div></div>" : "";
+    return '<div class="w-desk">' + set + start + '<div class="w-bar">' + btn("wstart", "⊞", "w-tb") + '<span class="w-tb">🔍</span><span class="w-tb">📁</span><span class="w-tb">🌐</span>' + btn("wsettings", "⚙️", "w-tb") + "</div></div>";
+  }
   function loginHTML(v) {
     return '<div class="ub-login"><div class="ub-clock">' + two(new Date().getHours()) + ":" + two(new Date().getMinutes()) + '</div><div class="ub-user"><div class="ub-ava">' + esc((v.acct.name || "?")[0].toUpperCase()) + "</div><b>" + esc(v.acct.name) + "</b>" +
       '<input class="ub-pass vb-autofocus" type="password" placeholder="Κωδικός" data-enter="login">' + btn("login", "Σύνδεση →", "ub-btn pri") + (v.loginErr ? '<p class="ub-err">Λάθος κωδικός</p>' : "") + "</div></div>";
@@ -670,7 +808,7 @@
     }
     var normal = p[0] && p[0].indexOf("__") === 0 ? false : true;
     var tool = '<div class="ub-ftool">' + btn("fback", "←", "ub-tbn") + btn("fup", "↑", "ub-tbn") + '<div class="ub-path">' + crumbs + "</div>" +
-      (normal ? btn("fsearch", "🔍", "ub-tbn" + (f.search ? " on" : "")) + '<span class="vb-mi">' + btn("menu", "⋮", "ub-tbn", "fmenu") + (S.ui.menu === "fmenu" ? '<span class="vb-dd right">' + btn("fnew", "📁 Νέος φάκελος…", "vb-ddi") +
+      (normal ? btn("fsearch", "🔍", "ub-tbn" + (f.search ? " on" : "")) + '<span class="vb-mi">' + btn("menu", "⋮", "ub-tbn", "fmenu") + (S.ui.menu === "fmenu" ? '<span class="vb-dd right">' + btn("fnew", "📁 Νέος φάκελος…", "vb-ddi") + btn("fnewdoc", "📄 Νέο κενό έγγραφο…", "vb-ddi") +
         btn("fpaste", "📋 Επικόλληση" + (f.clip ? " «" + esc(f.clip.path[f.clip.path.length - 1]) + "»" : ""), "vb-ddi") + btn("fhidden", (f.hidden ? "☑" : "☐") + " Εμφάνιση κρυφών αρχείων (Ctrl+H)", "vb-ddi") + "</span>" : "") + "</span>" : "") + "</div>";
     var search = normal && f.search ? '<div class="ub-fs"><input class="vb-autofocus" data-f="fq" placeholder="Αναζήτηση σε αυτόν τον φάκελο και τους υποφακέλους…" value="' + esc(f.q) + '"></div>' : "";
     var selbar = normal && f.sel ? '<div class="ub-selbar"><b>«' + esc(f.sel) + "»</b>" + btn("fopen", "Άνοιγμα", "ub-btn", f.sel) + btn("fcut", "✂ Αποκοπή", "ub-btn") + btn("fcopy", "📋 Αντιγραφή", "ub-btn") + btn("fren", "✏ Μετονομασία", "ub-btn") + btn("ftrash", "🗑 Στον κάδο", "ub-btn danger") + "</div>"
@@ -733,6 +871,17 @@
     if (m.type === "snap") inner = '<div class="vb-dlg"><h3>📸 Take Snapshot</h3><label class="vb-f"><span>Snapshot Name</span><input class="vb-autofocus" data-f="m_name" value="' + esc(m.name) + '" data-enter="snapok"></label><div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("snapok", "OK", "vb-btn pri") + "</div></div>";
     if (m.type === "name") inner = '<div class="vb-dlg ub"><h3>' + esc(m.t) + '</h3><input class="vb-autofocus ub-in" data-f="m_v" value="' + esc(m.v) + '" data-enter="' + m.act + '">' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn(m.act, "OK", "ub-btn pri") + "</div></div>";
     if (m.type === "auth") inner = '<div class="vb-dlg ub"><h3>🔒 Απαιτείται πιστοποίηση</h3><p>' + esc(m.t) + '</p><p><b>' + esc(running().acct.name) + '</b></p><input class="vb-autofocus ub-in ub-auth" type="password" placeholder="Κωδικός" data-enter="' + m.act + '">' + (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn(m.act, "Πιστοποίηση", "ub-btn pri") + "</div></div>";
+    if (m.type === "clone") inner = '<div class="vb-dlg"><h3>🐑 Clone Virtual Machine</h3><label class="vb-f"><span>Name:</span><input class="vb-autofocus" data-f="m_cname" value="' + esc(m.name) + '"></label>' +
+      '<label class="vb-f"><span>MAC Address Policy:</span><select data-a="cset" data-k="mac"><option value="keep"' + (m.mac === "keep" ? " selected" : "") + '>Include all network adapter MAC addresses</option><option value="new"' + (m.mac === "new" ? " selected" : "") + ">Generate new MAC addresses for all network adapters</option></select></label>" +
+      '<label class="vb-chk"><input type="radio" name="ctype" data-a="cset" data-k="ctype" value="full"' + (m.ctype === "full" ? " checked" : "") + '> <b>Full clone</b>: πλήρες, ανεξάρτητο αντίγραφο του δίσκου</label>' +
+      '<label class="vb-chk"><input type="radio" name="ctype" data-a="cset" data-k="ctype" value="linked"' + (m.ctype === "linked" ? " checked" : "") + '> <b>Linked clone</b>: μοιράζεται τον δίσκο του αρχικού (μικρό, αλλά εξαρτάται από αυτόν)</label>' +
+      (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("cloneok", "Finish", "vb-btn pri") + "</div></div>";
+    if (m.type === "export") inner = '<div class="vb-dlg"><h3>📦 Export Virtual Appliance</h3><p>Machine: <b>' + esc(vm().name) + '</b></p><label class="vb-f"><span>Format:</span><input disabled value="' + esc(m.fmt) + '"></label>' +
+      '<label class="vb-f"><span>File:</span><input class="vb-autofocus" data-f="m_file" value="' + esc(m.file) + '"></label><p class="vb-note">Φάκελος: C:\\Users\\mathitis\\Documents. Το .ova είναι ΕΝΑ αρχείο με τις ρυθμίσεις και τον δίσκο της VM: μεταφέρεται σε άλλο PC.</p>' +
+      (m.err ? '<p class="ub-err">' + esc(m.err) + "</p>" : "") + '<div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("exportok", "Finish", "vb-btn pri") + "</div></div>";
+    if (m.type === "import") inner = '<div class="vb-dlg"><h3>📥 Import Virtual Appliance</h3><label class="vb-f"><span>File:</span><select data-a="cset" data-k="i">' + S.host.docs.map(function (d, i) { return '<option value="' + i + '"' + (+m.i === i ? " selected" : "") + ">" + esc(d.file) + " (" + d.size + ")</option>"; }).join("") + "</select></label>" +
+      '<p class="vb-note">Η εισαγωγή φτιάχνει μια νέα VM με ό,τι είχε η αρχική τη στιγμή της εξαγωγής (και νέα MAC).</p><div class="vb-dnav">' + btn("close", "Cancel", "vb-btn") + btn("importok", "Finish", "vb-btn pri") + "</div></div>";
+    if (m.type === "sh") inner = '<div class="vb-dlg ub"><h3>📜 ' + esc(m.name) + '</h3><p>Θέλετε να εκτελέσετε το «' + esc(m.name) + '» ή να εμφανίσετε το περιεχόμενό του;</p><p class="ub-tip">💡 Ένας καλός τεχνικός <b>διαβάζει</b> ένα script πριν το τρέξει.</p><div class="vb-dnav">' + btn("close", "Ακύρωση", "ub-btn") + btn("shshow", "Εμφάνιση", "ub-btn") + btn("shrun", "Εκτέλεση", "ub-btn danger") + "</div></div>";
     if (m.type === "bios") inner = '<div class="vb-bios"><div class="vb-bt">Aptio Setup Utility · ' + esc(S.host.model) + '</div><div class="vb-bm"><div class="vb-bh">Advanced ▸ CPU Configuration</div>' +
       '<div class="vb-brow"><span>Intel(R) Virtualization Technology</span>' + btn("biosflip", "[" + (m.v ? "Enabled" : "Disabled") + "]", "vb-bv") + '</div><div class="vb-brow off"><span>Hyper-threading</span><span>[Disabled]</span></div><div class="vb-brow off"><span>Execute Disable Bit</span><span>[Enabled]</span></div>' +
       '<p class="vb-bhint">Κάνε κλικ στην τιμή για να την αλλάξεις. Στο αληθινό BIOS: βελάκια, Enter, και F10.</p></div><div class="vb-bf">' + btn("biossave", "F10: Save & Exit", "vb-bv") + btn("close", "Esc: Exit without saving", "vb-bv") + "</div></div>";
@@ -764,8 +913,8 @@
   }
   A.dset = function (val, el) {
     var m = S.ui.modal, d = m.d, k = el.getAttribute("data-k");
-    if (k === "skip" || k === "efi" || k === "prealloc" || k === "isoIn") d[k] = el.checked;
-    else if (k === "iso") { d.iso = val || null; if (m.type === "set") d.isoIn = !!val; }
+    if (k === "skip" || k === "efi" || k === "prealloc" || k === "isoIn" || k === "secure") d[k] = el.checked;
+    else if (k === "iso") { d.iso = val || null; if (m.type === "set") d.isoIn = !!val; if (m.type === "wiz" && val === "win") { d.efi = true; d.tpm = "2.0"; d.secure = true; d.ram = Math.max(d.ram, 4096); d.cpus = Math.max(d.cpus, 2); if (d.disk) d.disk = Math.max(d.disk, 80); } }
     else if (k === "dmode") d.disk = val === "none" ? 0 : 25;
     else if (k === "net") d.net = val;
     else d[k] = val;
@@ -773,9 +922,12 @@
   function setHTML(m) {
     var d = m.d, v = vm(), lock = v.state === "on", h = S.host, t = m.tab, body = "";
     var isoOpts = '<option value=""' + (!d.isoIn ? " selected" : "") + ">Empty</option>" + Object.keys(ISO).map(function (k) { return '<option value="' + k + '"' + (d.isoIn && d.iso === k ? " selected" : "") + ">" + ISO[k].file + "</option>"; }).join("");
-    if (t === "system") body = "<h4>System</h4><p>Base Memory</p>" + slider("ram", 512, h.ram, 512, d.ram, "MB", h.ram) + "<p>Processors</p>" + slider("cpus", 1, h.cpus, 1, d.cpus, "CPUs", h.cpus);
-    if (t === "storage") body = '<h4>Storage</h4><div class="vb-tree">🖴 Controller: IDE<br>&nbsp;&nbsp;💿 Optical Drive: <select data-a="dset" data-k="iso">' + isoOpts + '</select><br>🖴 Controller: SATA<br>&nbsp;&nbsp;🗄 ' + (v.disk ? esc(v.name) + ".vdi (" + v.disk + " GB)" : "— (χωρίς δίσκο)") + "</div>";
-    if (t === "network") body = '<h4>Network · Adapter 1</h4><label class="vb-f"><span>Attached to:</span><select data-a="dset" data-k="net">' + ["NAT", "Bridged Adapter", "Internal Network", "Host-only Adapter"].map(function (n) { return "<option" + (d.net === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select></label><p class=\"vb-note\">NAT = η VM βγαίνει στο Internet μέσω του host (Εργαστήριο 11: τα υπόλοιπα).</p>";
+    if (t === "system") body = "<h4>System</h4><p>Base Memory</p>" + slider("ram", 512, h.ram, 512, d.ram, "MB", h.ram) + "<p>Processors</p>" + slider("cpus", 1, h.cpus, 1, d.cpus, "CPUs", h.cpus) +
+      '<label class="vb-chk"><input type="checkbox" data-a="dset" data-k="efi" value="1"' + (d.efi ? " checked" : "") + '> Enable EFI (special OSes only)</label>' +
+      '<label class="vb-chk"><input type="checkbox" data-a="dset" data-k="secure" value="1"' + (d.secure ? " checked" : "") + '> Enable Secure Boot</label>' +
+      '<label class="vb-f"><span>TPM Version:</span><select data-a="dset" data-k="tpm">' + [["none", "None"], ["1.2", "v1.2"], ["2.0", "v2.0"]].map(function (x) { return '<option value="' + x[0] + '"' + (d.tpm === x[0] ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></label>";
+    if (t === "storage") body = (v.disk ? '<p>Μέγεθος του ' + esc(v.name) + '.vdi (μόνο μεγάλωμα)</p><div class="vb-slider"><input type="range" data-f="d_disk" data-k="disk" min="' + v.disk + '" max="200" step="1" value="' + d.disk + '"><b>' + d.disk + ' GB</b></div><p class="vb-note">Στο αληθινό VirtualBox: File → Tools → Virtual Media Manager → Size.</p>' : "") + '<h4>Storage</h4><div class="vb-tree">🖴 Controller: IDE<br>&nbsp;&nbsp;💿 Optical Drive: <select data-a="dset" data-k="iso">' + isoOpts + '</select><br>🖴 Controller: SATA<br>&nbsp;&nbsp;🗄 ' + (v.disk ? esc(v.name) + ".vdi (" + v.disk + " GB)" : "— (χωρίς δίσκο)") + "</div>";
+    if (t === "network") body = '<h4>Network · Adapter 1</h4><label class="vb-f"><span>Attached to:</span><select data-a="dset" data-k="net">' + ["NAT", "Bridged Adapter", "Internal Network", "Host-only Adapter"].map(function (n) { return "<option" + (d.net === n ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select></label><label class=\"vb-f\"><span>MAC Address:</span><span><code>" + esc(d.mac || "") + "</code> " + btn("newmac", "🔄", "vb-btn") + "</span></label><p class=\"vb-note\">NAT = η VM βγαίνει στο Internet μέσω του host (Εργαστήριο 11: τα υπόλοιπα). Η MAC είναι η «ταυτότητα» της κάρτας δικτύου: δύο ίδιες στο ίδιο δίκτυο μπερδεύονται.</p>";
     if (t === "general") body = '<h4>General</h4><label class="vb-f"><span>Name:</span><input data-f="d_name" data-k="name" value="' + esc(d.name) + '"></label>';
     return '<div class="vb-dlg wide"><h3>⚙️ ' + esc(v.name) + " - Settings</h3>" + (lock ? '<p class="ub-err">⚠ Η VM τρέχει: οι περισσότερες ρυθμίσεις αλλάζουν μόνο όταν είναι κλειστή (Machine → Power Off).</p>' : "") +
       '<div class="vb-settabs">' + [["general", "General"], ["system", "System"], ["storage", "Storage"], ["network", "Network"]].map(function (x) { return btn("settab", x[1], t === x[0] ? "on" : "", x[0]); }).join("") + "</div>" +
@@ -828,6 +980,9 @@
       if (f.indexOf("d_") === 0) { var d = S.ui.modal.d; d[k] = t.type === "range" ? +t.value : t.value; if (t.type === "range") { draw(); } return; }
       if (f.indexOf("i_") === 0) { running().inst[k] = t.value; return; }
       if (f === "m_name") { S.ui.modal.name = t.value; return; }
+      if (f === "m_cname") { S.ui.modal.name = t.value; return; }
+      if (f === "m_file") { S.ui.modal.file = t.value; return; }
+      if (f.indexOf("w_") === 0) { running().winst[k] = t.value; return; }
       if (f === "m_v") { S.ui.modal.v = t.value; return; }
       if (f === "ovq") { G().q = t.value; draw(); return; }
       if (f === "fq") { G().files.q = t.value; draw(); return; }
@@ -982,6 +1137,16 @@
     ".vb-bios{width:min(640px,98%);background:#0000aa;color:#fff;font:14px Consolas,monospace;border:3px double #ccc}.vb-bt{background:#00aaaa;color:#000;padding:4px 10px}.vb-bm{padding:16px;min-height:200px}.vb-bh{color:#ffff55;margin-bottom:10px}",
     ".vb-brow{display:flex;justify-content:space-between;padding:4px 0}.vb-brow.off{color:#aaa}.vb-bv{border:0;background:#fff;color:#0000aa;font:14px Consolas,monospace;padding:1px 8px;cursor:pointer}.vb-bv:hover{background:#ffff55}",
     ".vb-bhint{color:#aaf;font-size:12px;margin-top:16px}.vb-bf{display:flex;gap:10px;padding:8px 10px;background:#00aaaa}",
+    ".w-setup{background:linear-gradient(135deg,#0b3d91,#1a73e8);display:grid;place-items:center;padding:20px}.w-card{background:#fff;color:#111;width:min(560px,94%);padding:22px 26px;border-radius:8px;font:14px 'Segoe UI',sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.35)}",
+    ".w-card h2{margin:0 0 10px;font-weight:400}.w-card h3{margin:6px 0;color:#b91c1c}.w-help{background:#fff7e6;border:1px solid #f5c26b;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:13px}.w-help ul{margin:6px 0 6px 18px;padding:0}",
+    ".w-lic{height:90px;overflow:auto;border:1px solid #ccc;padding:8px;font-size:12px;margin-bottom:8px;background:#fafafa}",
+    ".w-btn{border:1px solid #0b57d0;background:#0b57d0;color:#fff;border-radius:4px;padding:6px 16px;font:13px 'Segoe UI',sans-serif;cursor:pointer}",
+    ".w-lock{background:linear-gradient(160deg,#0f2b5b,#2563eb 60%,#60a5fa);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}.ub-ava.w{background:#2563eb;border:3px solid #fff}",
+    ".w-desk{position:relative;background:radial-gradient(circle at 50% 120%,#7dd3fc,#2563eb 45%,#0b1f4d 90%);display:flex;flex-direction:column;justify-content:flex-end;min-height:430px}",
+    ".w-bar{display:flex;justify-content:center;gap:6px;background:rgba(243,244,246,.85);padding:5px}.w-tb{border:0;background:none;border-radius:6px;width:40px;height:36px;display:grid;place-items:center;font-size:20px;cursor:pointer}.w-tb:hover{background:rgba(0,0,0,.08)}",
+    ".w-start{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:min(460px,90%);background:rgba(243,244,246,.97);border-radius:10px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.4);font:13px 'Segoe UI',sans-serif;color:#111}",
+    ".w-pins{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.w-pin{border:0;background:none;border-radius:8px;padding:8px;width:80px;text-align:center;font:12px 'Segoe UI',sans-serif;cursor:pointer;font-size:12px}.w-pin:hover{background:rgba(0,0,0,.06)}.w-sb{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ddd;padding-top:8px}",
+    ".w-win{position:absolute;inset:16px 16px 60px;background:#f3f3f3;color:#111;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;font:13px 'Segoe UI',sans-serif}.w-wt{display:flex;justify-content:space-between;align-items:center;padding:6px 10px}.w-wb{padding:6px 18px;overflow:auto}",
     ".vb-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#1d1b2f;color:#fff;padding:8px 36px 8px 14px;border-radius:10px;font-size:13px;max-width:88%;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.35)}.vb-toast button{position:absolute;right:6px;top:6px;border:0;background:none;color:#fff;cursor:pointer}"
   ].join("\n");
   document.head.appendChild(css);

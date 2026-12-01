@@ -3848,6 +3848,50 @@
             { q: "Πόσους επεξεργαστές βλέπει το Ubuntu; (το «× N»)", a: function (st) { var v = vmInst(st); return v ? [String(v.cpus)] : []; } },
             { q: "Το «Μοντέλο υλικού» στα Σχετικά", a: [/virtualbox/] }
           ] },
+        { id: "e8snap", type: "vm", preset: "snap", tag: "Μέτριο", title: "📸 Σπάσε και σώσε",
+          desc: "Ο Άρης βρήκε ένα script που «επιταχύνει» το Ubuntu. Πριν το δοκιμάσεις, πάρε snapshot. Μετά χάλασέ τη, σώσ' τη και δες τι χάνεται στην επαναφορά. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Ξεκίνα τη VM «Ubuntu · Πειράματα» και συνδέσου (κωδικός: owl)", hint: "▶ Start → owl → Enter.", check: function (st) { return st.flags.loggedIn; } },
+            { t: "Πάρε snapshot με όνομα «Πριν το πείραμα»", hint: "Στο παράθυρο της VM: Machine → Take Snapshot…", check: function (st) { return st.vms[0].snaps.some(function (s) { return /πειραμα/.test(norm(s.name)); }); } },
+            { t: "Μετά το snapshot: φτιάξε στα Έγγραφα το αρχείο ergasia.txt", hint: "Αρχεία → Έγγραφα → ⋮ → Νέο κενό έγγραφο… → ergasia.txt", check: function (st) { return /ergasia/.test(st.flags.docAfterSnap || ""); } },
+            { t: "Διάβασε ΠΡΩΤΑ τι κάνει το script του Άρη", hint: "Αρχεία → Επιφάνεια εργασίας → διπλό κλικ στο katharisma_tou_ari.sh → «Εμφάνιση».", check: function (st) { return st.flags.shRead; } },
+            { t: "Τρέξ' το (ναι, θα χαλάσει τη VM!)", hint: "Διπλό κλικ στο script → «Εκτέλεση» → κωδικός. Μετά Επανεκκίνηση: τι βλέπεις;", check: function (st) { return st.flags.broke; } },
+            { t: "Σώσε τη VM: επαναφορά στο snapshot και σύνδεση", hint: "Machine → Power Off → στο Manager: 📸 Snapshots → «Πριν το πείραμα» → Restore → ▶ Start → owl.", check: function (st) { return st.flags.restored && st.flags.loginAfterRestore; } }
+          ],
+          asks: [
+            { q: "Ποιον φάκελο του συστήματος σβήνει πρώτο το script;", a: ["/boot", "boot"] },
+            { q: "Υπάρχει το ergasia.txt μετά την επαναφορά; (ναι / όχι)", a: ["οχι", "oxi", "no"] },
+            { q: "Άρα, είναι το snapshot αντίγραφο ασφαλείας; (ναι / όχι)", a: ["οχι", "oxi", "no"] }
+          ] },
+        { id: "e8clone", type: "vm", preset: "clone", tag: "Μέτριο", title: "🐑 Κλώνος και .ova",
+          desc: "Η Μαρία ξεκινά στην Pixel Owl και θέλει μια VM ίδια με του Άρη. Δύο τρόποι: κλώνος στο ίδιο PC, ή εξαγωγή σε ένα αρχείο .ova που ανοίγει σε οποιοδήποτε VirtualBox.",
+          missions: [
+            { t: "Πλήρης κλώνος (Full clone) της VM του Άρη, με όνομα που περιέχει «Maria», και νέες MAC", hint: "Διάλεξε τη VM → 🐑 Clone → όνομα π.χ. «Ubuntu · Maria» → MAC Address Policy: Generate new… → Full clone → Finish.", check: function (st) { return st.vms.some(function (v) { return v.clonedFrom && /maria|μαρια/.test(norm(v.name)) && v.ctype === "full" && v.macNew; }); } },
+            { t: "Ξεκίνα τον κλώνο και συνδέσου", hint: "Ο κλώνος έχει ό,τι είχε ο αρχικός: τον ίδιο χρήστη και τον ίδιο κωδικό (owl).", check: function (st) { return !!st.flags.loginClone; } },
+            { t: "Σύγκρινε τη MAC του αρχικού και του κλώνου", hint: "Για καθεμία: ⚙️ Settings → Network → MAC Address (ή δες τη στις λεπτομέρειες, δεξιά).", check: function (st) { var seen = st.flags.macSeen || []; return seen.length >= 2 && st.vms.some(function (v) { return v.clonedFrom && seen.indexOf(v.name) >= 0; }); } },
+            { t: "Εξαγωγή της VM του Άρη σε .ova", hint: "Διάλεξε τη VM του Άρη → File → Export Appliance… → Finish.", check: function (st) { return !!st.flags.exported; } },
+            { t: "Εισαγωγή του .ova ως νέα VM", hint: "File → Import Appliance… → το .ova → Finish.", check: function (st) { return !!st.flags.imported; } }
+          ],
+          asks: [
+            { q: "Με ποιον κωδικό μπήκες στον κλώνο;", a: ["owl"] },
+            { q: "Ποιο αρχείο υπήρχε στα Έγγραφα του κλώνου;", a: [/project_kastro/] },
+            { q: "Πόσο μεγάλο βγήκε το .ova (σε GB);", num: 4.6 }
+          ] },
+        { id: "e8win", type: "vm", preset: "win", tag: "Δύσκολο", title: "🪟 Windows 11 σε VM",
+          desc: "Η Pixel Owl θέλει να δοκιμάζει το Kastro και στα Windows 11. Κάποιος έφτιαξε ήδη μια VM… με λάθος ρυθμίσεις. Τα Windows 11 είναι πολύ πιο απαιτητικά από το Ubuntu: βρες τι λείπει, διόρθωσέ το και εγκατάστησέ τα.",
+          missions: [
+            { t: "Ξεκίνα τη VM «Windows 11 · Δοκιμή» και δες τι λέει", hint: "▶ Start. Η εγκατάσταση των Windows ελέγχει πρώτα τις απαιτήσεις.", check: function (st) { return !!st.flags.winNoFirst; } },
+            { t: "Μνήμη και επεξεργαστές για Windows 11", hint: "Power Off → ⚙️ Settings → System: 4096 MB και 2 CPUs (τα μισά του host, ακριβώς στο όριο).", check: function (st) { var v = st.vms[0]; return v.ram >= 4096 && v.cpus >= 2 && v.ram <= st.host.ram / 2 && v.cpus <= st.host.cpus / 2; } },
+            { t: "UEFI, Secure Boot και TPM 2.0", hint: "⚙️ Settings → System: Enable EFI, Enable Secure Boot, TPM Version: v2.0.", check: function (st) { var v = st.vms[0]; return v.efi && v.secure && v.tpm === "2.0"; } },
+            { t: "Δίσκος τουλάχιστον 64 GB", hint: "⚙️ Settings → Storage → μέγεθος του .vdi (π.χ. 80 GB).", check: function (st) { return st.vms[0].disk >= 64; } },
+            { t: "Εγκατάστησε τα Windows 11", hint: "▶ Start → Επόμενο → Εγκατάσταση τώρα → Δεν έχω κλειδί → Pro → αποδοχή όρων → Προσαρμοσμένη → Μονάδα 0 → λογαριασμός.", check: function (st) { return st.flags.winInstalled; } },
+            { t: "Δες τις Πληροφορίες συστήματος στα Windows", hint: "⊞ (Έναρξη) → ⚙️ Ρυθμίσεις.", check: function (st) { return st.flags.winAbout; } }
+          ],
+          asks: [
+            { q: "Πόσες απαιτήσεις έλειπαν την πρώτη φορά;", num: 6 },
+            { q: "Πόσο δίσκο θέλουν τουλάχιστον τα Windows 11 (GB);", num: 64 },
+            { q: "Πόση RAM δείχνουν οι Πληροφορίες των Windows (GB);", a: function (st) { var v = st.vms[0]; return [String(v.ram / 1024), (v.ram / 1024).toFixed(2)]; } }
+          ] },
         { id: "e8faults", type: "vm", preset: "faults", tag: "Μέτριο", title: "🔧 Σταθμοί βλαβών",
           desc: "Τέσσερις VM του εργαστηρίου «δεν δουλεύουν». Για καθεμία: σύμπτωμα → αιτία → λύση, όπως ο τεχνικός του Εργαστηρίου 7. Ξεκίνα πάντα δοκιμάζοντας ▶ Start, για να δεις το σύμπτωμα.",
           missions: [
@@ -4198,7 +4242,7 @@
     e6i: ["6", [16]], e6j: ["6", [16]], e6k: ["6", [18]], e6l: ["6", [20]],
     e7a: ["7", [3]], e7b: ["7", [5]], e7c: ["7", [7]], e7d: ["7", [7]], e7e: ["7", [7]], e7f: ["7", [7]], e7g: ["7", [10]], e7h: ["7", [12]],
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
-    e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8faults: ["8", [9]],
+    e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8snap: ["8", [9]], e8clone: ["8", [10]], e8win: ["8", [11]], e8faults: ["8", [12]],
     e9desk: ["9", [3, 4, 5, 6, 7]], e9b: ["9", [5]],
     e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
   };

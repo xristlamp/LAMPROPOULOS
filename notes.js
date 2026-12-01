@@ -182,7 +182,7 @@ window.SITE = {
           title: "Εργαστήριο 8 · VirtualBox και Ubuntu (προσομοίωση)",
           kind: "Θεωρία + ασκήσεις",
           date: "2026-12-08",
-          desc: "Η πρώτη μας εικονική μηχανή, σε προσομοίωση στο site (τα PC του εργαστηρίου είναι παλιά για αληθινές VM): host, guest και hypervisor, ο οδηγός «New» και ο κανόνας του μισού, η εγκατάσταση του Ubuntu οθόνη-οθόνη, Guest Additions, κοινό πρόχειρο, snapshot, και 4 σταθμοί βλαβών.",
+          desc: "Η πρώτη μας εικονική μηχανή, σε προσομοίωση στο site (τα PC του εργαστηρίου είναι παλιά για αληθινές VM): ο οδηγός «New» και ο κανόνας του μισού, η εγκατάσταση του Ubuntu, Guest Additions και snapshot. Και 4 ακόμα αποστολές: «Σπάσε και σώσε» με snapshot, κλώνος και .ova, Windows 11 (UEFI, TPM 2.0, 64 GB) και 4 σταθμοί βλαβών.",
           pdf: "files/markopoulo/sls-08-virtualbox-ubuntu.pdf",
           pptx: "files/markopoulo/sls-08-virtualbox-ubuntu.pptx",
           visible: true,
