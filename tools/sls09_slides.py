@@ -1,18 +1,23 @@
 # Φτιάχνει τις διαφάνειες του Εργαστηρίου 9 του Μαρκοπούλου (Linux: γραφικό περιβάλλον, σύστημα αρχείων, βασικές εντολές bash),
 # συνάντηση 9 του σχεδίου μαθήματος (Β.4). Ίδιο ύφος με τα Εργαστήρια 3–8.
+# Η πρακτική στο τερματικό: το escape room «🐞 Κυνήγι του bug» του site (5 κεφάλαια, σε ομάδες). Τα βήματα 3–7 είναι η «εργαλειοθήκη» του.
+# Βγάζει ΔΥΟ αρχεία: τις διαφάνειες της τάξης (ανεβαίνουν, ΧΩΡΙΣ τις λύσεις των κεφαλαίων)
+# και τις λύσεις για τον εκπαιδευτή (…09_Bug_ΛΥΣΕΙΣ_εκπαιδευτή.pptx: μένει μόνο στο Desktop, μην το ανεβάσεις!).
 # Οι έξοδοι στις λύσεις είναι αυτές του εξομοιωτή του lab.js (η VM του Εργαστηρίου 8, με το kastro_log.txt και τις εικόνες του Kastro).
 # Χρήση:  py tools\sls09_slides.py   → Desktop\ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ\ΣΛΣ_Εργαστήριο09_Linux_και_bash.pptx
+import os
 import slides_kit as K
 from slides_kit import *
 from sls_kit import *
 
 start(ORIG_4)
-K.STEPS = 9
-N_SLIDES = 24
+K.STEPS = 8
+N_SLIDES = 23
 title_slide4("ΕΡΓΑΣΤΗΡΙΟ 9 · ΕΝΟΤΗΤΑ 2.1.Β.4 · ΤΡΙΤΗ 15/12/2026", "Linux", "και bash",
              "Το γραφικό περιβάλλον GNOME, το δέντρο καταλόγων και οι βασικές εντολές του τερματικού, μέσα στη VM σου",
-             f"Θεωρία σε {K.STEPS} μικρά βήματα + 12 ασκήσεις με λύσεις · πίνακας cmd ↔ bash · {N_SLIDES} διαφάνειες")
-overview = overview_slide(12)
+             f"Θεωρία σε {K.STEPS} βήματα + escape room «Κυνήγι του bug» σε ομάδες · πίνακας cmd ↔ bash · {N_SLIDES} διαφάνειες")
+overview = new(nxt(), "Η ΣΗΜΕΡΙΝΗ ΔΙΑΔΡΟΜΗ", "Οι 6 ασκήσεις του εργαστηρίου")
+footer(overview, "ΣΤΟ SITE", "Εργαστήριο → **Εργαστήριο 9**. Η άσκηση 5 είναι το **escape room**: όλες οι εντολές της σημερινής θεωρίας, σε μια ιστορία.")
 
 # βήμα 1: GNOME
 mark(1)
@@ -45,8 +50,8 @@ quiz_solution([1], "Windows ή GNOME: λύση", [
 ], "Το γραφικό αλλάζει από διανομή σε διανομή. Οι **εντολές** του τερματικού είναι ίδιες παντού.", row_h=521208)
 
 # βήμα 2: το δέντρο καταλόγων
-mark(2, 3)
-s = new(nxt(), step(2, "ΤΟ ΔΕΝΤΡΟ"), "Μία ρίζα για όλα: η /", lab=[2, 3])
+mark(2)
+s = new(nxt(), step(2, "ΤΟ ΔΕΝΤΡΟ"), "Μία ρίζα για όλα: η /", lab=[2])
 code(s, COL_L, TOP, COL_W, '''
 /
 ├── bin      εντολές: ls, cat, bash
@@ -75,27 +80,10 @@ quiz_solution([2], "Το δέντρο καταλόγων: λύση", [
     ["Οι συσκευές", "/dev", "Στο Linux «όλα είναι αρχεία», ακόμα και ο δίσκος."],
 ], "Χάθηκες; **pwd** για το πού είσαι, σκέτο **cd** για να γυρίσεις σπίτι.", row_h=521208)
 
-term_solution(
-    (3, '''
-pwd
-»/home/mathitis
-cd /
-ls
-»bin  boot  dev  etc  home  media  opt  proc  root  sbin  tmp  usr  var
-cd etc
-cat hostname
-»saek-pc
-cd
-cd /home/mathitis/Documents
-cd ../Desktop
-pwd
-»/home/mathitis/Desktop
-''', "/etc/hostname: **saek-pc** (το όνομα του υπολογιστή).\nΣπίτι: **/home/mathitis** (σύντομα: **~**).\n**..** = ο «γονικός» φάκελος, ένα επίπεδο πάνω.\nΚάθε απόλυτη διαδρομή ξεκινά από **/**.\nΤο cd etc δούλεψε γιατί ήσουν ήδη στη /: σχετική διαδρομή."),
-    None, "Η γραμμή εντολών δείχνει πάντα πού είσαι: **mathitis@saek-pc:~/Desktop$**. Το ~ είναι το σπίτι σου.", pre="$ ")
 
 # βήμα 3: ls
-mark(4)
-s = new(nxt(), step(3, "LS"), "Τι έχει εδώ; Το ls και οι παράμετροί του", lab=[4])
+mark(5)
+s = new(nxt(), step(3, "LS"), "Τι έχει εδώ; Το ls και οι παράμετροί του", lab=[5])
 code(s, COL_L, TOP, COL_W, '''
 $ ls -la
 »drwxr-x--- 2 mathitis mathitis 4096 Oct  6 .
@@ -113,22 +101,6 @@ table(s, COL_R, TOP, [1463040, COL_RW - 1463040], [
 ], mono=(0,), size=11, row_h=457200)
 footer(s, "ΚΡΥΦΑ", "Στο Linux κρυφό είναι όποιο αρχείο αρχίζει από **τελεία** (.bashrc). Οι παράμετροι ενώνονται: **ls -lah** = -l -a -h.")
 
-term_solution(
-    (4, '''
-ls
-»Desktop  Documents  Downloads  Music  Pictures
-ls -a
-».  ..  .bashrc  Desktop  Documents  Downloads  Music  Pictures
-ls -lah
-»total 32K
-»drwxr-x--- 2 mathitis mathitis 4.0K Oct  6 10:15 .
-»drwxr-xr-x 2 root     root     4.0K Oct  6 10:15 ..
-»-rw-r--r-- 1 mathitis mathitis   29 Oct  6 10:15 .bashrc
-»drwxr-xr-x 2 mathitis mathitis 4.0K Oct  6 10:15 Desktop
-»drwxr-xr-x 2 mathitis mathitis 4.0K Oct  6 10:15 Documents
-»…
-''', "Κρυφό αρχείο: **.bashrc** (οι ρυθμίσεις του bash).\nΗ γραμμή ενός φακέλου ξεκινά με **d**.\n**.** = ο ίδιος ο φάκελος · **..** = ο γονικός.\nΤο **-h** έγραψε 4.0K αντί για 4096."),
-    None, "Στη δική σου VM θα δεις περισσότερα κρυφά: .profile, .cache, .config… Είναι οι ρυθμίσεις των προγραμμάτων σου.", pre="$ ")
 
 # βήμα 4: αρχεία και φάκελοι
 mark(5)
@@ -144,26 +116,10 @@ table(s, L, TOP, [3200400, 4206240, W - 7406640], [
 ], mono=(0, 2), size=11, row_h=502920)
 footer(s, "ΠΡΟΣΟΧΗ", "Στο τερματικό **δεν υπάρχει Κάδος**: το rm σβήνει οριστικά. Και δεν ρωτά «Are you sure?». Διάβαζε πριν πατήσεις Enter!")
 
-term_solution(
-    (5, '''
-mkdir dokimi
-cd dokimi
-touch a.txt b.txt
-cp a.txt c.txt
-mv b.txt neo.txt
-rm a.txt
-ls
-»c.txt  neo.txt
-cd ..
-rmdir dokimi
-»rmdir: failed to remove 'dokimi': Directory not empty
-rm -r dokimi
-''', "Το **mv** κάνει και μετακίνηση και μετονομασία.\nrmdir: **Directory not empty**: σβήνει μόνο άδειους φακέλους.\nΤα αρχεία του rm δεν πάνε **πουθενά**: χάνονται οριστικά."),
-    None, "Σιωπή = επιτυχία. Στο bash οι εντολές που πετυχαίνουν **δεν γράφουν τίποτα**. Μόνο τα λάθη μιλάνε.", pre="$ ")
 
 # βήμα 5: διαβάζω αρχεία
-mark(6, 7)
-s = new(nxt(), step(5, "ΔΙΑΒΑΖΩ ΑΡΧΕΙΑ"), "cat, less, head, tail, wc και βοήθεια", lab=[6, 7])
+mark(3, 5)
+s = new(nxt(), step(5, "ΔΙΑΒΑΖΩ ΑΡΧΕΙΑ"), "cat, less, head, tail, wc και βοήθεια", lab=[3, 5])
 table(s, COL_L, TOP, [2743200, COL_W - 2743200], [
     ["Εντολή", "Δείχνει"], ["cat αρχείο", "όλο το αρχείο"], ["less αρχείο", "σελίδα-σελίδα (q για έξοδο)"],
     ["head -n 5 αρχείο", "τις 5 πρώτες γραμμές"], ["tail -n 3 αρχείο", "τις 3 τελευταίες"], ["wc -l αρχείο", "πόσες γραμμές έχει"],
@@ -175,24 +131,8 @@ table(s, COL_R, TOP, [1920240, COL_RW - 1920240], [
 ], mono=(0,), size=11, row_h=457200)
 footer(s, "ΠΑΓΙΔΑ", "Στο τερματικό το **Ctrl + C ΔΕΝ είναι αντιγραφή**: σταματά ό,τι τρέχει. Αντιγραφή = **Ctrl + Shift + C**.")
 
-term_solution(
-    (6, '''
-head -n 5 Documents/kastro_log.txt
-»18:02:00 INFO Kastro v0.9 ξεκίνησε
-»18:02:13 INFO Ανάλυση οθόνης 1280x720
-»18:02:26 INFO Φόρτωση επιπέδου 1
-»18:02:39 INFO Ο ήρωας ξεκινά με 3 ζωές
-»18:02:52 INFO Μάζεψε νόμισμα (+10)
-tail -n 3 Documents/kastro_log.txt
-»18:10:01 INFO Μάζεψε νόμισμα (+10)
-»18:10:14 INFO Μάζεψε νόμισμα (+10)
-»18:10:27 INFO Τέλος παιχνιδιού: σκορ 4210
-wc -l Documents/kastro_log.txt
-»40 Documents/kastro_log.txt
-''', "**40** γραμμές · τελικό σκορ **4210** · έκδοση **0.9**.\ncat = όλο · less = σελίδα-σελίδα · head / tail = αρχή / τέλος · wc -l = μέτρημα.\nΜε **Tab**: γράφεις «Doc» + Tab, «ka» + Tab."),
-    None, "Τα log είναι συχνά **χιλιάδες** γραμμές: κανείς δεν τα διαβάζει με cat. tail για τα τελευταία, grep για να ψάξεις (βήμα 6).", pre="$ ")
 
-quiz_solution([7], "Βοήθεια και συντομεύσεις: λύση", [
+quiz_solution([3], "Βοήθεια και συντομεύσεις: λύση", [
     ["Εγχειρίδιο του ls", "man ls", "Βγαίνεις με q. Σύντομα: ls --help."],
     ["«cd Docu» + Tab", "γίνεται «cd Documents/»", "Λιγότερη πληκτρολόγηση, κανένα ορθογραφικό."],
     ["↑", "η προηγούμενη εντολή", "Πατάς πολλές φορές για παλιότερες."],
@@ -203,8 +143,8 @@ quiz_solution([7], "Βοήθεια και συντομεύσεις: λύση", [
 ], "Οι προχωρημένοι χρήστες δεν θυμούνται περισσότερα: πατάνε περισσότερο **Tab** και **↑**.", row_h=521208)
 
 # βήμα 6: grep και find
-mark(8)
-s = new(nxt(), step(6, "ΨΑΧΝΩ"), "grep μέσα στα αρχεία, find για αρχεία", lab=[8])
+mark(5)
+s = new(nxt(), step(6, "ΨΑΧΝΩ"), "grep μέσα στα αρχεία, find για αρχεία", lab=[5])
 b = code(s, COL_L, TOP, COL_W, '''
 grep ERROR kastro_log.txt       # γραμμές με ERROR
 grep -i boss kastro_log.txt     # Boss, boss, BOSS
@@ -223,28 +163,10 @@ card(s, COL_R, TOP + 1828800, COL_RW, "Εισαγωγικά στο find",
 card(s, COL_L, b + 182880, COL_W, "Στο cmd", "grep = **findstr** (ή find \"λέξη\") · find -name = **dir /s *.png**")
 footer(s, "ΚΑΝΟΝΑΣ", "**grep** = ψάχνω ΚΕΙΜΕΝΟ μέσα στα αρχεία · **find** = ψάχνω ΑΡΧΕΙΑ με βάση το όνομα ή το είδος τους.")
 
-term_solution(
-    (8, '''
-grep ERROR Documents/kastro_log.txt
-»18:04:36 ERROR Δεν βρέθηκε το αρχείο level2_music.mp3
-»18:07:51 ERROR Λείπει η εικόνα boss_attack.png
-»18:09:09 ERROR Αποτυχία αποθήκευσης: Permission denied (save/slot1.dat)
-grep -c ERROR Documents/kastro_log.txt
-»3
-grep -i boss Documents/kastro_log.txt
-»18:06:20 INFO Ο Boss εμφανίστηκε στο επίπεδο 3
-»18:07:51 ERROR Λείπει η εικόνα boss_attack.png
-find ~ -name "*.png"
-»/home/mathitis/Downloads/eikona.png
-»/home/mathitis/Pictures/kastro/castle.png
-»/home/mathitis/Pictures/kastro/door.png
-»/home/mathitis/Pictures/kastro/hero.png
-''', "**3** ERROR · το πρώτο στις **18:04:36**.\nΤο grep -i βρήκε **2** γραμμές: «Boss» και «boss». Χωρίς -i θα έβρισκε μόνο τη μία!\nΤο find βρήκε **4** εικόνες .png.\nΤο 3ο ERROR (Permission denied) το εξηγεί το Εργαστήριο 10."),
-    None, "Ο τεχνικός του Εργαστηρίου 7 θα έκανε το ίδιο: **grep ERROR** στο log είναι η πρώτη κίνηση σε κάθε βλάβη προγράμματος.", pre="$ ")
 
 # βήμα 7: ανακατεύθυνση και σωλήνες
-mark(9)
-s = new(nxt(), step(7, "> >> |"), "Ανακατεύθυνση και σωλήνες", lab=[9])
+mark(5)
+s = new(nxt(), step(7, "> >> |"), "Ανακατεύθυνση και σωλήνες", lab=[5])
 y = TOP + 91440
 bw, bg_ = 2286000, 594360
 for k, (t, d) in enumerate([("ps aux", "όλες οι διεργασίες"), ("grep firefox", "μόνο του firefox"), ("wc -l", "μέτρα τις γραμμές")]):
@@ -266,68 +188,11 @@ table(s, L, y + 1005840, [1828800, W - 1828800], [
 ], mono=(0,), size=11.5, row_h=502920)
 footer(s, "ΓΝΩΣΤΑ", "Ίδια σύμβολα με το cmd του Εργαστηρίου 5. Στο αρχείο ή στον σωλήνα, το ls γράφει **ένα όνομα ανά γραμμή**.")
 
-term_solution(
-    (9, '''
-ls Documents > lista.txt
-echo "--- τέλος λίστας ---" >> lista.txt
-cat lista.txt
-»kastro_log.txt
-»programma.txt
-»sxolio.txt
-»--- τέλος λίστας ---
-ps aux | grep firefox | wc -l
-»6
-''', "Το lista.txt έχει **4** γραμμές: 3 ονόματα + το echo.\n**6** διεργασίες firefox: ο browser και 5 καρτέλες.\nΤο **>** σβήνει ό,τι είχε το αρχείο · το **>>** προσθέτει."),
-    None, "Στο αληθινό Ubuntu το ps aux | grep firefox βγάζει **μία παραπάνω**: τη γραμμή του ίδιου του grep! Ακριβέστερα: pgrep -c firefox.", pre="$ ")
-
-# βήμα 8: το Kastro σε bash
-mark(10)
-s = new(nxt(), step(8, "ΤΟ KASTRO ΣΕ BASH"), "Ένα project της Pixel Owl, μόνο με bash", lab=[10])
-y = prompt(s, L, TOP, W, "Θυμάσαι την αποστολή Kastro του Εργαστηρίου 5; Στήσε τον φάκελο του **kastro2**: τρεις υποφάκελοι, δύο αρχεία κώδικα, "
-           "οι εικόνες από το Pictures/kastro και ένα README.md. Με όσο λιγότερες εντολές γίνεται.") + 182880
-code(s, COL_L, y, COL_W, '''
-kastro2
-├── assets
-│   ├── castle.png
-│   ├── door.png
-│   └── hero.png
-├── docs
-│   └── README.md
-└── src
-    ├── main.js
-    └── player.js
-''', size=10.5, tag="Ο ΣΤΟΧΟΣ")
-cards(s, COL_R, y, COL_RW, [
-    ("Πολλοί φάκελοι με μία εντολή", "**mkdir -p kastro2/{src,assets,docs}**: τα άγκιστρα { } «πολλαπλασιάζουν» το όνομα."),
-    ("Πολλά αρχεία με μία εντολή", "**cp Pictures/kastro/*.png kastro2/assets/**: το * σημαίνει «ό,τι να 'ναι».", "gold"),
-])
-footer(s, "ΕΛΕΓΧΟΣ", "Δες όλο το δέντρο με **ls -R kastro2** ή **find kastro2**. (Το tree θέλει εγκατάσταση: Εργαστήριο 10.)")
-
-term_solution(
-    (10, '''
-mkdir -p kastro2/{src,assets,docs}
-touch kastro2/src/main.js kastro2/src/player.js
-cp Pictures/kastro/*.png kastro2/assets/
-echo "# Kastro 2 · Pixel Owl" > kastro2/docs/README.md
-ls -R kastro2
-»kastro2:
-»assets  docs  src
-»
-»kastro2/assets:
-»castle.png  door.png  hero.png
-»
-»kastro2/docs:
-»README.md
-»
-»kastro2/src:
-»main.js  player.js
-''', "**6** αρχεία: 2 .js, 3 .png, 1 README.md.\nΤο **-p** φτιάχνει και τον kastro2 και τους υποφακέλους μαζί.\nΣτο Εργαστήριο 5 το ίδιο ήθελε md για κάθε φάκελο χωριστά."),
-    None, "Τέσσερις εντολές για ένα ολόκληρο project. Αυτό είναι το «μυστικό» του τερματικού: **επανάληψη χωρίς κλικ**.", pre="$ ")
 
 # βήμα 9: cmd ↔ bash
-mark(11)
-mark_sol([11])
-s = new(nxt(), step(9, "CMD ↔ BASH"), "Ο πίνακας αντιστοιχίας", lab=[11])
+mark(4)
+mark_sol([4])
+s = new(nxt(), step(8, "CMD ↔ BASH"), "Ο πίνακας αντιστοιχίας", lab=[4])
 rows = [["dir", "ls"], ["cd", "cd"], ["md", "mkdir"], ["copy", "cp"], ["move · ren", "mv"], ["del", "rm"],
         ["type", "cat"], ["cls", "clear"], ["findstr", "grep"], ["tasklist", "ps aux"], ["taskkill", "kill"], ["εντολή /?", "man εντολή"]]
 for k, part in enumerate((rows[:6], rows[6:])):
@@ -335,9 +200,72 @@ for k, part in enumerate((rows[:6], rows[6:])):
           mono=(0, 1), size=13, row_h=548640, hl={(i + 1, 1): BLUE for i in range(len(part))})
 footer(s, "ΙΔΙΑ", "Τα **> >> |**, το αστεράκι (*) και το **cd ..** δουλεύουν ίδια και στα δύο. Διαφορές: **/** αντί για \\ και κεφαλαία ≠ πεζά.")
 
-# το παραδοτέο
-mark(12)
-s = new(nxt(), "ΑΣΚΗΣΗ 12 · Ο ΣΤΟΧΟΣ · ΤΟ ΠΑΡΑΔΟΤΕΟ", "Πίνακας αντιστοιχίας και ιστορικό", lab=[12])
+# ---------- το παιχνίδι: το κυνήγι του bug ----------
+mark(5)
+s = new(nxt(), "ΠΩΣ ΠΑΙΖΟΥΜΕ · ΑΣΚΗΣΗ 5", "Escape room: το κυνήγι του bug", lab=[5])
+cards(s, COL_L, TOP, COL_W, [
+    ("Ομάδες των 2", "Ένας γράφει τις εντολές, ο άλλος διαβάζει και κρατά σημειώσεις. **Σε κάθε κεφάλαιο αλλάζετε ρόλους.**"),
+    ("Ο κωδικός", "Τα κεφάλαια κρύβουν **κομμάτια** του κωδικού: μπαίνουν στο 🔑 «σακίδιο» πάνω δεξιά και στο τέλος τα ενώνετε στο **χρηματοκιβώτιο**."),
+    ("Πόντοι και χρόνος: αυτόματα", "Το site μετρά χρόνο και πόντους. Κάθε στόχος έχει κουμπί **💡 −2**: δείχνει την εντολή, αλλά **κοστίζει**."),
+])
+table(s, COL_R, TOP, [COL_RW - 1188720, 1188720], [
+    ["Πόντοι", ""], ["Κάθε κεφάλαιο", "+10"], ["Ο σωστός κωδικός", "+20"], ["Κάθε υπόδειξη", "−2"], ["Κάθε λάθος κωδικός", "−1"],
+], mono=(1,), size=11.5, row_h=457200, hl={(1, 1): "1B7F4B", (2, 1): "1B7F4B", (3, 1): "B42318", (4, 1): "B42318"})
+table(s, COL_R, TOP + 2560320, [COL_RW - 1188720, 1188720], [
+    ["Πότε", ""], ["Η εργαλειοθήκη + ασκήσεις 1–4", "50΄"], ["Κεφάλαια 1–3", "40΄"], ["Κεφάλαια 4–5 και ο κωδικός", "40΄"], ["Στη δική σας VM", "15΄"],
+], mono=(1,), size=11, row_h=356616)
+footer(s, "ΝΙΚΗΤΗΣ", "Οι **περισσότεροι πόντοι**· σε ισοβαθμία, ο **καλύτερος χρόνος**. Στο τέλος δείχνετε στον εκπαιδευτή την **οθόνη της νίκης** 📸")
+
+mark(5)
+s = new(nxt(), "Η ΙΣΤΟΡΙΑ", "Ο Άρης άφησε ίχνη", lab=[5])
+y = prompt(s, L, TOP, W, "Χθες το βράδυ το **Kastro 2** κράσαρε τρεις φορές στη VM της Pixel Owl και χάθηκαν οι εικόνες του. Ο **Άρης** ξέρει τι έγινε, "
+           "αλλά είναι σε σεμινάριο όλη μέρα, χωρίς κινητό. Πριν φύγει, άφησε **ίχνη σε όλο το δέντρο καταλόγων**. Ακολουθήστε τα, βρείτε το bug "
+           "και ξαναστήστε το project. **Ποντίκι δεν έχει. Μόνο bash.**", tag="ΚΥΝΗΓΙ ΤΟΥ BUG") + 182880
+code(s, COL_L, y, COL_W, '''
+/
+├── home/mathitis      # ~ : εδώ ξεκινάτε (Desktop!)
+├── tmp                # τα προσωρινά ΟΛΩΝ
+└── var/log            # τα log: ό,τι αλλάζει συνέχεια
+''', size=12, tag="ΠΟΥ ΨΑΧΝΕΤΕ")
+cards(s, COL_R, y, COL_RW, [
+    ("Ο κωδικός", "4 κομμάτια, από 5 κεφάλαια: **κομμάτι1 κομμάτι2 − κομμάτι3 κομμάτι4**, π.χ. AB-12."),
+    ("Προσοχή στις παγίδες", "Αρχεία που **κρύβονται**, ένα log που **δεν** διαβάζεται όλο, εικόνες «σε φάκελο μέσα σε φάκελο μέσα σε φάκελο»…", "gold"),
+])
+footer(s, "ΞΕΚΙΝΑΤΕ", "Site → Εργαστήριο 9 → **🐞 Κυνήγι του bug** → όνομα ομάδας → **▶ Ξεκινάμε!**")
+
+CHAPTERS = [
+    ("ΚΕΦΑΛΑΙΟ 1 · 10΄", "Τα ίχνη",
+     "Ο Άρης άφησε σημείωμα στο Desktop και ίχνη σε όλο το δέντρο. Ακολουθήστε τα με cd και απόλυτες διαδρομές: το πρώτο κρύβεται καλά…",
+     "**Κομμάτι 1** του κωδικού\nΗ απόλυτη διαδρομή των προσωρινών\nΓιατί το σκέτο ls δεν το έδειχνε",
+     "cat · cd /απόλυτη/διαδρομή · ls -a · pwd", "Απόλυτη διαδρομή = ξεκινά από **/**. Κρυφό αρχείο = ξεκινά από **τελεία**."),
+    ("ΚΕΦΑΛΑΙΟ 2 · 15΄", "Το μεγάλο log",
+     "Το log της χθεσινής παρτίδας είναι στο /var/log/pixelowl. Μην το διαβάσετε όλο! Μετρήστε το, δείτε το τέλος του, ψάξτε τα σφάλματα και τη γραμμή του Άρη με τη λέξη «κομμάτι».",
+     "Πόσες γραμμές έχει\n**Κομμάτι 2** · **κομμάτι 3** (πόσα ERROR)\nΤο τελικό σκορ",
+     "wc -l · tail -n · grep λέξη · grep -c", "Το grep ψάχνει **ακριβώς** τη λέξη: ERROR με κεφαλαία, «κομμάτι» με τόνο."),
+    ("ΚΕΦΑΛΑΙΟ 3 · 15΄", "Οι χαμένες εικόνες",
+     "Ένα ERROR λέει ότι λείπει η boss_attack.png. Οι εικόνες είναι «κάπου στα Downloads, σε φάκελο μέσα σε φάκελο μέσα σε φάκελο». Μην ψάχνετε με το χέρι!",
+     "**Κομμάτι 4**: πόσες .png σε όλο το σπίτι\nΤο όνομα του φακέλου που τις έκρυβε\nΤο μέγεθος του castle.png",
+     'find ~ -name "*.png" · find ~ -name "boss*" · ls -l', "Γράφετε τη μάσκα του find **σε εισαγωγικά**. Το μέγεθος (bytes) είναι στο **ls -l**."),
+    ("ΚΕΦΑΛΑΙΟ 4 · 20΄", "Το Kastro 2",
+     "Στήστε σωστά το project στο ~/kastro2: φάκελοι src, assets, docs, οι εικόνες στο assets (το castle.png να λέγεται kastro.png), ένα main.js, και σβήστε τον φάκελο palia.",
+     "Πόσα αρχεία έχει το kastro2/assets\nΗ παράμετρος του rm για φακέλους",
+     "mkdir -p {…} · cp *.png · mv · touch · rm -r · ls -R", "Πρώτα **αντιγραφή**, μετά **σβήσιμο**: αλλιώς οι εικόνες χάνονται για πάντα (δεν υπάρχει Κάδος)!"),
+    ("ΚΕΦΑΛΑΙΟ 5 · 20΄", "Η αναφορά",
+     "Η αναφορά για τον Άρη στο kastro2/docs/anafora.txt: όλες οι γραμμές ERROR του log και στο τέλος μια γραμμή με τη λύση. Μετά σώστε και το ιστορικό σας.",
+     "Πόσες γραμμές έχει η anafora.txt\nΤι βγάζει το ls kastro2/assets | wc -l\nΚαι μετά: 🔐 **ο κωδικός**",
+     "grep … > αρχείο · echo … >> αρχείο · wc -l · ls | wc -l · history >", "Το **>** σβήνει και ξαναγράφει, το **>>** προσθέτει. Η σειρά μετράει!"),
+]
+for kick, title, mission, find_, tools, tip in CHAPTERS:
+    mark(5)
+    s = new(nxt(), kick, title, lab=[5])
+    y = prompt(s, L, TOP, W, mission, tag="Η ΑΠΟΣΤΟΛΗ") + 182880
+    card(s, COL_L, y, COL_W, "Βρείτε και γράψτε στο site", find_, tone="gold", h=1554480, size=11.5)
+    card(s, COL_R, y, COL_RW, "Εργαλεία που ίσως χρειαστείτε", tools, h=1554480, size=12)
+    footer(s, "ΥΠΟΔΕΙΞΗ", tip)
+
+# το παραδοτέο (για το σπίτι)
+mark(6)
+s = new(nxt(), "ΑΣΚΗΣΗ 6 · ΓΙΑ ΤΟ ΣΠΙΤΙ · ΤΟ ΠΑΡΑΔΟΤΕΟ", "Πίνακας αντιστοιχίας και ιστορικό", lab=[6])
 y = prompt(s, L, TOP, W, "Στον φάκελο **ergasia9** της VM σου: (1) το **antistoixia.txt** με τουλάχιστον 8 γραμμές «cmd = bash» "
            "και (2) το ιστορικό των εντολών σου στο **ergasia9.txt**, με το history.") + 182880
 code(s, COL_L, y, COL_W, '''
@@ -357,7 +285,7 @@ card(s, COL_R, y + 1554480, COL_RW, "Γιατί το history;", "Δείχνει 
 footer(s, "ΑΝΕΒΑΣΕ", "τα **antistoixia.txt** και **ergasia9.txt** (σύρ' τα από τη VM στα Windows ή με το κοινό πρόχειρο).")
 
 term_solution(
-    (12, '''
+    (6, '''
 mkdir ergasia9
 cd ergasia9
 echo "dir = ls" > antistoixia.txt
@@ -392,11 +320,97 @@ cards(s, COL_R, TOP, COL_RW, [
 ])
 footer(s, "ΕΡΩΤΗΣΗ", "Ποια εντολή του bash κάνει τη δουλειά ΚΑΙ του move ΚΑΙ του ren; **mv**")
 
-NAMES = ["Windows ή GNOME;", "Το δέντρο καταλόγων", "Περιήγηση στο δέντρο", "ls: λεπτομέρειες και κρυφά", "Φτιάχνω, αντιγράφω, μετακινώ, σβήνω",
-         "Διαβάζω αρχεία", "Βοήθεια και συντομεύσεις", "grep και find: ψάχνω", "Ανακατεύθυνση και σωλήνες", "Το Kastro, τώρα σε bash",
-         "cmd ↔ bash", "Πίνακας αντιστοιχίας και ιστορικό"]
-LEVELS = ["Εύκολο", "Εύκολο", "Εύκολο", "Εύκολο", "Μέτριο", "Μέτριο", "Εύκολο", "Μέτριο", "Μέτριο", "Δύσκολο", "Εύκολο", "Ο στόχος"]
-fill_overview(overview, NAMES, LEVELS)
+NAMES = ["Windows ή GNOME;", "Το δέντρο καταλόγων", "Βοήθεια και συντομεύσεις", "cmd ↔ bash", "🐞 Κυνήγι του bug (5 κεφάλαια)", "Πίνακας αντιστοιχίας και ιστορικό"]
+LEVELS = ["Εύκολο", "Εύκολο", "Εύκολο", "Εύκολο", "Ο στόχος", "Για το σπίτι"]
+def where(n):
+    sl = sorted(set(EX[n][0]))
+    if EX[n][1] and EX[n][1] != sl[-1]: return f"{sl[-1]} → {EX[n][1]}"
+    return f"{sl[0]}–{sl[-1]}" if len(sl) > 1 else f"{sl[0]}"
+lab_overview(overview, [(n, NAMES[n - 1], LEVELS[n - 1], where(n)) for n in range(1, 7)])
+tf = box(overview, L, 5577840, W, 274320, MSO_ANCHOR.MIDDLE)
+rich(tf.paragraphs[0], "Οι διαφάνειες 7–12 είναι η **εργαλειοθήκη** του παιχνιδιού. Τα κεφάλαια δεν έχουν λύση: τη λέμε όλοι μαζί στο τέλος.", 11, MUTED)
 
 finish("ΣΛΣ_Εργαστήριο09_Linux_και_bash.pptx", N_SLIDES, "ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ")
-print_refs(9, 12)
+ids = "e9a e9b e9g e9k e9game e9l".split()
+print("REFS:", ", ".join(f'{ids[n - 1]}: ["9", {sorted(set(EX[n][0]))}]' for n in range(1, 7)))
+
+# ---------- οι λύσεις για τον εκπαιδευτή (μόνο στο Desktop: ΜΗΝ τις ανεβάσεις) ----------
+OUT_TEACHER = os.path.join(os.path.expanduser("~"), "Desktop", "ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ", "ΣΛΣ_Εργαστήριο09_Bug_ΛΥΣΕΙΣ_εκπαιδευτή.pptx")
+start(ORIG_4)
+title_slide4("ΕΡΓΑΣΤΗΡΙΟ 9 · ΚΥΝΗΓΙ ΤΟΥ BUG · ΜΟΝΟ ΓΙΑ ΤΟΝ ΕΚΠΑΙΔΕΥΤΗ", "Bug:", "οι λύσεις",
+             "Οι λύσεις των 5 κεφαλαίων και ο κωδικός: δεν ανεβαίνουν στο site",
+             "Κεφάλαια 1–5 · ο κωδικός και τα συχνά λάθη · 5 διαφάνειες")
+term_solution(
+    (1, '''
+cat ~/Desktop/SIMEIOMA.txt
+»… Πρώτο ίχνος: στον φάκελο με τα προσωρινά αρχεία ΟΛΩΝ των χρηστών.
+cd /tmp
+ls -a
+».  ..  .ixnos  systemd-private-3f9a
+cat .ixnos
+»Κομμάτι 1 του κωδικού: GR
+»Δεύτερο ίχνος: … στον φάκελο pixelowl.
+''', "Κομμάτι 1: **GR** · διαδρομή: **/tmp** · το ίχνος ξεκινά με **τελεία** (κρυφό).\nΣυχνό λάθος: cd tmp (σχετική) από το σπίτι → No such file."),
+    (2, '''
+cd /var/log/pixelowl
+wc -l kastro_log.txt
+»41 kastro_log.txt
+tail -n 3 kastro_log.txt
+»18:10:27 INFO Τέλος παιχνιδιού: σκορ 4210
+grep ERROR kastro_log.txt
+»18:04:36 ERROR Δεν βρέθηκε το αρχείο level2_music.mp3
+»18:07:51 ERROR Λείπει η εικόνα boss_attack.png
+»18:09:09 ERROR Αποτυχία αποθήκευσης: Permission denied …
+grep κομμάτι kastro_log.txt
+»18:06:14 DEBUG Σημείωμα του Άρη: κομμάτι 2 = EP · …
+''', "**41** γραμμές · κομμάτι 2: **EP** · κομμάτι 3: **3** ERROR · σκορ **4210**.\ngrep error (πεζά) → τίποτα: θέλει ERROR ή grep -i."),
+    "Όποια ομάδα «κόλλησε» στο κεφάλαιο 1, μάλλον έγραψε σκέτο **ls** αντί για **ls -a**.", pre="$ ",
+    kicker="ΛΥΣΗ · ΚΕΦΑΛΑΙΑ 1 ΚΑΙ 2", names=[("ΚΕΦΑΛΑΙΟ 1", "Απαντήσεις: Κεφάλαιο 1"), ("ΚΕΦΑΛΑΙΟ 2", "Απαντήσεις: Κεφάλαιο 2")])
+term_solution(
+    (3, '''
+find ~ -name "*.png"
+»/home/mathitis/Downloads/eikona.png
+»/home/mathitis/Downloads/palia/backup/eikones_kastro/boss_attack.png
+»…/eikones_kastro/castle.png · door.png · hero.png
+find ~ -name "boss*"
+»/home/mathitis/Downloads/palia/backup/eikones_kastro/boss_attack.png
+ls -l ~/Downloads/palia/backup/eikones_kastro
+»-rw-r--r-- 1 mathitis mathitis  131072 Oct  6 10:15 castle.png
+''', "Κομμάτι 4: **5** (μαζί με το eikona.png!) · φάκελος: **eikones_kastro** · castle.png: **131072** bytes.\nΣυχνό λάθος: μετρούν μόνο τις 4 του φακέλου."),
+    (4, '''
+cd
+mkdir -p kastro2/{src,assets,docs}
+cp Downloads/palia/backup/eikones_kastro/*.png kastro2/assets/
+mv kastro2/assets/castle.png kastro2/assets/kastro.png
+touch kastro2/src/main.js
+rm -r Downloads/palia
+ls -R kastro2
+»kastro2/assets:
+»boss_attack.png  door.png  hero.png  kastro.png
+''', "**4** αρχεία στο assets · παράμετρος: **-r**.\nΑν σβήσουν πρώτα το palia, οι εικόνες χάνονται: «↺ Ξαναστήσε τα αρχεία»."),
+    "Το find μετράει **όλο** το σπίτι, όχι μόνο τον φάκελο του Άρη. Γι' αυτό 5 και όχι 4.", pre="$ ",
+    kicker="ΛΥΣΗ · ΚΕΦΑΛΑΙΑ 3 ΚΑΙ 4", names=[("ΚΕΦΑΛΑΙΟ 3", "Απαντήσεις: Κεφάλαιο 3"), ("ΚΕΦΑΛΑΙΟ 4", "Απαντήσεις: Κεφάλαιο 4")])
+term_solution(
+    (5, '''
+grep ERROR /var/log/pixelowl/kastro_log.txt > kastro2/docs/anafora.txt
+echo "Λύση: οι εικόνες βρέθηκαν και μπήκαν στο assets" >> kastro2/docs/anafora.txt
+wc -l kastro2/docs/anafora.txt
+»4 kastro2/docs/anafora.txt
+ls kastro2/assets | wc -l
+»4
+history > kastro2/docs/istoriko.txt
+''', "anafora.txt: **4** γραμμές (3 ERROR + η λύση) · ls | wc -l: **4**.\nΑν το echo γράφτηκε με > αντί για >>, η αναφορά έχει 1 γραμμή!\n🔑 Κωδικός: **GREP-35**"),
+    None, "Στο αρχείο ή στον σωλήνα το ls γράφει **ένα όνομα ανά γραμμή**: γι' αυτό το wc -l μετρά σωστά τα αρχεία.", pre="$ ",
+    kicker="ΛΥΣΗ · ΚΕΦΑΛΑΙΟ 5", names=[("ΚΕΦΑΛΑΙΟ 5", "Απαντήσεις: Κεφάλαιο 5")])
+s = new(nxt(), "Ο ΚΩΔΙΚΟΣ", "GREP-35: πώς βγαίνει")
+table(s, L, TOP, [1554480, 1188720, 3749040, W - 6492240], [
+    ["Κομμάτι", "Τιμή", "Από πού", "Συχνό λάθος"],
+    ["1", "GR", "το κρυφό /tmp/.ixnos (ls -a)", "σκέτο ls: το ίχνος δεν φαίνεται"],
+    ["2", "EP", "grep κομμάτι στο log", "διαβάζουν όλο το log με cat και χάνονται"],
+    ["3", "3", "grep -c ERROR (ή grep ERROR … | wc -l)", "grep error με πεζά → 0"],
+    ["4", "5", 'find ~ -name "*.png"', "μετρούν μόνο τον φάκελο eikones_kastro → 4"],
+], mono=(1,), size=11.5, row_h=640080)
+footer(s, "ΓΙΑΤΙ GREP", "Το **grep** ήταν το εργαλείο που έλυσε το μυστήριο: χωρίς αυτό, 41 γραμμές log διαβάζονται με το μάτι.")
+assert len(K.prs.slides) == 5, len(K.prs.slides)
+K.prs.save(OUT_TEACHER)
+print("OK", OUT_TEACHER, "5 διαφάνειες (ΜΟΝΟ για τον εκπαιδευτή)")

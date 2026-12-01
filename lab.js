@@ -2674,6 +2674,34 @@
     h.c.Pictures.c.kastro = D({ "hero.png": F("", 52480), "castle.png": F("", 131072), "door.png": F("", 20480) });
   }
 
+  // ---------- η αποστολή Tux (Εργαστήριο 8): η VM δοκιμών της Pixel Owl, όπως είναι στην αρχή του κεφαλαίου ch ----------
+  function tux(s, ch) {
+    vmSetup(s);
+    var h = at(s, s.home).n;
+    h.c.Desktop.c["SIMEIOMA.txt"] = F("Γεια σας! Είμαι η VM δοκιμών της Pixel Owl.\nΜε έστησε ο Άρης και έφυγε για διακοπές.\nΘέλετε τον κωδικό του φακέλου KastroOnline; Πρώτα γνωρίστε με:\n 1. Ποιο λειτουργικό είμαι; cat /etc/os-release\n 2. Στο Linux τα σημαντικά κρύβονται σε αρχεία που ξεκινούν με τελεία.\n    Ψάξτε στο σπίτι μου (~).\n");
+    h.c[".kleidi"] = F("Μπράβο! Βρήκατε το κρυφό αρχείο.\nΚομμάτι 1 του κωδικού: TUX\nΚομμάτι 2 = ο αριθμός ΠΡΙΝ την τελεία στο VERSION_ID του Ubuntu.\n");
+    h.c.Documents.c["aitima_IT.txt"] = F("ΑΙΤΗΜΑ ΠΡΟΣ ΤΟ IT · από τον Άρη\nΝέα VM για το Kastro Online:\n - Ubuntu 24.04 LTS\n - 4 επεξεργαστές\n - 4096 MB RAM\n - δίσκος 25 GB\nΚομμάτι 3 = πόσους επεξεργαστές βλέπει ΠΡΑΓΜΑΤΙΚΑ η VM (όχι όσους ζήτησα!).\n");
+    var ko = D({ "README.txt": F("Kastro Online · κλειδωμένο μέχρι να περάσει η VM τον έλεγχο.\n") });
+    ko.mode = oct("700");
+    h.c.KastroOnline = ko;
+    print(s, T("🐧 Αποστολή Tux · Κεφάλαιο " + ch + ": " + ["διαβάστε το σημείωμα στο Desktop.", "συγκρίνετε το αίτημα με το πραγματικό υλικό.", "πραγματική ή εικονική μηχανή;", "η κάρτα της VM."][ch - 1]));
+    print(s, "");
+  }
+  // ---------- το κυνήγι του bug (Εργαστήριο 9): τα ίχνη του Άρη σε όλο το δέντρο ----------
+  var BUG_LOG = (function () { var l = KLOG.replace(/\n$/, "").split("\n"); l.splice(20, 0, "18:06:14 DEBUG Σημείωμα του Άρη: κομμάτι 2 = EP · τις εικόνες τις έκρυψα κάπου στα Downloads"); return l.join("\n") + "\n"; })();
+  function bug(s, ch) {
+    vmSetup(s);
+    var h = at(s, s.home).n;
+    h.c.Desktop.c["SIMEIOMA.txt"] = F("ΒΟΗΘΕΙΑ! Χθες το Kastro 2 κράσαρε 3 φορές και χάθηκαν οι εικόνες του.\nΆφησα ίχνη σε όλο το δέντρο, με απόλυτες διαδρομές (όπως πρέπει).\nΠρώτο ίχνος: στον φάκελο με τα προσωρινά αρχεία ΟΛΩΝ των χρηστών.\nΠροσοχή: εδώ τα κρυφά αρχεία ξεκινούν με τελεία.\n- Άρης\n");
+    s.root.c.tmp.c[".ixnos"] = F("Κομμάτι 1 του κωδικού: GR\nΔεύτερο ίχνος: το log της χθεσινής παρτίδας είναι εκεί όπου μένουν\nτα αρχεία που αλλάζουν συνέχεια (log), στον φάκελο pixelowl.\n");
+    s.root.c.tmp.c["systemd-private-3f9a"] = D();
+    s.root.c["var"].c.log.c.pixelowl = D({ "kastro_log.txt": F(BUG_LOG) });
+    if (ch <= 4) h.c.Downloads.c.palia = D({ backup: D({ "eikones_kastro": D({ "boss_attack.png": F("", 61440), "hero.png": F("", 52480), "castle.png": F("", 131072), "door.png": F("", 20480) }) }) });
+    if (ch >= 5) h.c.kastro2 = D({ src: D({ "main.js": F("") }), docs: D(), assets: D({ "boss_attack.png": F("", 61440), "hero.png": F("", 52480), "kastro.png": F("", 131072), "door.png": F("", 20480) }) });
+    print(s, T("🐞 Κυνήγι του bug · Κεφάλαιο " + ch + ": " + ["διαβάστε το σημείωμα στο Desktop.", "το μεγάλο log.", "οι χαμένες εικόνες.", "το Kastro 2.", "η αναφορά."][ch - 1]));
+    print(s, "");
+  }
+
   // από notepad / calc / mspaint: το πρώτο (dir = 1) ή το τελευταίο (dir = -1) που άνοιξε
   function firstLast(s, dir) {
     var l = s.procs.list.filter(function (p) { return /^(notepad|calculatorapp|mspaint)\.exe$/i.test(p.name); }).sort(function (a, b) { return (a.pid - b.pid) * dir; });
@@ -3903,47 +3931,6 @@
             { q: "Είναι το snapshot αντίγραφο ασφαλείας;", opts: ["όχι: αν χαλάσει ο δίσκος του host, χάνονται κι αυτά", "ναι, πάντα"], a: "όχι: αν χαλάσει ο δίσκος του host, χάνονται κι αυτά" },
             { q: "Πότε παίρνεις snapshot;", opts: ["πριν από κάθε «επικίνδυνη» αλλαγή", "μία φορά τον χρόνο", "ποτέ, πιάνουν χώρο"], a: "πριν από κάθε «επικίνδυνη» αλλαγή" }
           ] },
-        { id: "e8g", type: "term", os: "linux", tag: "Εύκολο", title: "Πρώτη ματιά στο νέο σου Ubuntu", setup: vmSetup,
-          desc: "Άνοιξε το Τερματικό μέσα στην εικονική μηχανή (Ctrl + Alt + T) και γνώρισε το σύστημα που μόλις εγκατέστησες.",
-          steps: [
-            { t: "Δες ποια διανομή και ποια έκδοση είναι", hint: ["cat /etc/os-release"], check: function (s) { return s.ran.osrelease; } },
-            { t: "Δες την έκδοση του πυρήνα", hint: ["uname -r"], check: function (s) { return H(s, /^uname\s+-\w*[ra]/); } },
-            { t: "Δες με ποιο όνομα χρήστη μπήκες", hint: ["whoami"], check: function (s) { return s.ran.whoami; } },
-            { t: "Τα ίδια, πιο σύντομα", hint: ["lsb_release -a"], check: function (s) { return s.ran.lsb_release; } }
-          ],
-          asks: [
-            { q: "Η έκδοση του Ubuntu (VERSION_ID)", a: ["24.04"] },
-            { q: "Το «παρατσούκλι» της έκδοσης (VERSION_CODENAME)", a: ["noble"] },
-            { q: "Σε ποια διανομή βασίζεται (ID_LIKE)", a: ["debian"] },
-            { q: "Η έκδοση του πυρήνα", a: [/^6\.8\.0-45/] }
-          ] },
-        { id: "e8h", type: "term", os: "linux", tag: "Μέτριο", title: "Τι υλικό «βλέπει» η VM", setup: vmSetup,
-          desc: "Η VM νομίζει ότι είναι ένας κανονικός υπολογιστής. Βρες πόσους πυρήνες, πόση RAM και πόσο δίσκο «βλέπει», και αν καταλαβαίνει ότι είναι εικονική.",
-          steps: [
-            { t: "Ο επεξεργαστής", hint: ["lscpu"], check: function (s) { return s.ran.lscpu; } },
-            { t: "Η μνήμη, σε Gi", hint: ["free -h"], check: function (s) { return H(s, /^free\s+-\w*h/); } },
-            { t: "Ο δίσκος, σε G", hint: ["df -h"], check: function (s) { return H(s, /^df\s+-\w*h/); } },
-            { t: "Η «ταυτότητα» του μηχανήματος", hint: ["hostnamectl"], check: function (s) { return s.ran.hostnamectl; } }
-          ],
-          asks: [
-            { q: "Πόσους πυρήνες (CPU(s)) βλέπει;", num: 2 },
-            { q: "Πόση RAM συνολικά (total, σε Gi);", num: 3.8 },
-            { q: "Πόσο μεγάλος είναι ο δίσκος του / (Size, σε G);", num: 25 },
-            { q: "Τι γράφει το hostnamectl στο Hardware Model;", a: ["virtualbox"] }
-          ] },
-        { id: "e8i", type: "term", os: "linux", tag: "Μέτριο", title: "Δουλεύουν τα Guest Additions;", setup: vmSetup,
-          desc: "Τα Guest Additions τρέχουν μέσα στο Ubuntu ως διεργασίες VBoxClient, μία για κάθε «υπηρεσία». Βρες τες και δες και τη διεύθυνση δικτύου που πήρε η VM.",
-          steps: [
-            { t: "Βρες τις διεργασίες του VirtualBox", hint: ["ps aux | grep VBox"], check: function (s) { return H(s, /^ps\b.*\|\s*grep\b.*vbox/i); } },
-            { t: "Ρώτα το σύστημα αν είναι εικονική μηχανή", hint: ["systemd-detect-virt"], check: function (s) { return s.ran["systemd-detect-virt"]; } },
-            { t: "Δες τη διεύθυνση δικτύου", hint: ["ip a"], check: function (s) { return H(s, /^ip\s+a/); } }
-          ],
-          asks: [
-            { q: "Πόσες διεργασίες VBoxClient τρέχουν;", num: 3 },
-            { q: "Ποια από αυτές κάνει το κοινό πρόχειρο; (η παράμετρος)", a: ["--clipboard", "clipboard"] },
-            { q: "Τι απαντά το systemd-detect-virt;", a: ["oracle"] },
-            { q: "Η διεύθυνση IPv4 της VM (στο enp0s3)", a: ["10.0.2.15", "10.0.2.15/24"] }
-          ] },
         { id: "e8j", type: "quiz", tag: "Μέτριο", title: "Όταν κάτι δεν πάει καλά",
           desc: "Τα συνηθισμένα προβλήματα της πρώτης VM. Ο τρόπος σκέψης του Εργαστηρίου 7: σύμπτωμα → αιτία → λύση.",
           hint: "VT-x = εικονικοποίηση στο BIOS. No bootable medium = λείπει το ISO. Μικρή οθόνη = Guest Additions.",
@@ -3956,17 +3943,66 @@
             { q: "Ο host «σέρνεται» μόλις ανοίξει η VM", a: "λιγότερη RAM και λιγότεροι πυρήνες στη VM" },
             { q: "Άλλαξα κάτι στο Ubuntu και δεν ξεκινά πια", a: "επαναφορά του snapshot" }
           ] },
-        { id: "e8k", type: "term", os: "linux", tag: "Ο στόχος", title: "Η κάρτα της εικονικής μηχανής", setup: vmSetup,
-          desc: "Το παραδοτέο: η VM με το Ubuntu, που ξεκινά, με snapshot «Καθαρή εγκατάσταση». Γράψε και την «κάρτα» της (όπως την κάρτα συστήματος του Εργαστηρίου 1) στο karta_vm.txt στο Desktop, με πέντε γραμμές: Διανομή:, RAM:, CPU:, Δίσκος:, Snapshot:.",
-          steps: [
-            { t: "Πήγαινε στο Desktop", hint: ["cd ~/Desktop"], check: function (s) { return inDir(s, ["Desktop"]); } },
-            { t: "Γράψε τις 5 γραμμές της κάρτας", hint: ['echo "Διανομή: Ubuntu 24.04 LTS" > karta_vm.txt', 'echo "RAM: 4096 MB" >> karta_vm.txt', 'echo "CPU: 2" >> karta_vm.txt', 'echo "Δίσκος: 25 GB VDI δυναμικός" >> karta_vm.txt', 'echo "Snapshot: Καθαρή εγκατάσταση" >> karta_vm.txt'],
-              check: function (s) { return keyLines(s, ["Desktop", "karta_vm.txt"], ["διανομη", "ram", "cpu", "δισκος", "snapshot"]); } },
-            { t: "Δες την κάρτα", hint: ["cat karta_vm.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*karta_vm/); } }
-          ],
-          asks: [
-            { q: "Πόσες γραμμές έχει η κάρτα;", num: 5 },
-            { q: "Με ποιο σύμβολο ΞΕΚΙΝΑΣ νέο αρχείο (η 1η γραμμή);", a: [">"] }
+        { id: "e8game", type: "game", os: "linux", tag: "Ο στόχος", title: "🐧 Αποστολή Tux",
+          desc: "Το escape room του εργαστηρίου, σε ομάδες: 4 κεφάλαια στο Τερματικό της VM, ένας κωδικός, χρονόμετρο και πόντοι. Κάθε υπόδειξη κοστίζει 2 πόντους. Όταν τελειώσετε, δείξτε την οθόνη της νίκης στον εκπαιδευτή!",
+          brand: { ava: "🐧", sub: "αποστολή Tux", hero: "🐧", kick: "Escape room στο Τερματικό του Ubuntu", name: "ΑΠΟΣΤΟΛΗ TUX",
+            win: "Η VM ΠΕΡΑΣΕ ΤΟΝ ΕΛΕΓΧΟ!", winText: "«ανέκρινε» τη VM της Pixel Owl και ξεκλείδωσε το Kastro Online.", cheer: "🏆 Η VM πέρασε τον έλεγχο!" },
+          intro: ["Η Pixel Owl ετοιμάζει το Kastro Online, το πρώτο της παιχνίδι με server.", "Ο server θα τρέχει Linux. Για δοκιμές, ο Άρης έστησε μια εικονική μηχανή Ubuntu.",
+            "Μετά… έφυγε για διακοπές, χωρίς να γράψει τίποτα πουθενά.", "Τον φάκελο του παιχνιδιού τον κλείδωσε με κωδικό, κρυμμένο μέσα στη VM.",
+            "Η ομάδα σας πρέπει να «ανακρίνει» τη VM: τι σύστημα είναι, τι υλικό έχει, αν είναι αληθινή.", "Το μόνο σας εργαλείο: το Τερματικό του Ubuntu."],
+          code: /^tux\W*24\W*2\W*3$/, codeFormat: "κομμάτι 1 · κομμάτι 2 – κομμάτι 3 · κομμάτι 4",
+          chapters: [
+            { title: "Η γνωριμία", icon: "👋", setup: function (s) { tux(s, 1); },
+              story: "Η VM σάς «μιλά» μέσα από ένα σημείωμα στο Desktop. Μάθετε ποιο λειτουργικό είναι και βρείτε το κρυφό της αρχείο: εκεί είναι τα πρώτα κομμάτια του κωδικού.",
+              steps: [
+                { t: "Διαβάστε το σημείωμα στο Desktop", hint: ["cat Desktop/SIMEIOMA.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*simeioma/i); } },
+                { t: "Μάθετε ποιο λειτουργικό και ποια έκδοση είναι", hint: ["cat /etc/os-release"], check: function (s) { return s.ran.osrelease; } },
+                { t: "Δείτε ΚΑΙ τα κρυφά αρχεία του σπιτιού", hint: ["cd", "ls -a"], check: function (s) { return H(s, /^ls\s+-\w*a/); } },
+                { t: "Διαβάστε το κρυφό αρχείο", hint: ["cat .kleidi"], check: function (s) { return H(s, /^(cat|less)\s+(~\/)?\.kleidi/); } }
+              ],
+              asks: [
+                { q: "Κομμάτι 1 του κωδικού", a: ["tux"], piece: 0 },
+                { q: "Κομμάτι 2: ο αριθμός πριν την τελεία στο VERSION_ID", num: 24, piece: 1 },
+                { q: "Σε ποια διανομή βασίζεται το Ubuntu; (ID_LIKE)", a: ["debian"] }
+              ] },
+            { title: "Το ύποπτο υλικό", icon: "🧠", setup: function (s) { tux(s, 2); },
+              story: "Ο Άρης ζήτησε από το IT συγκεκριμένο «υλικό» για τη VM: το αίτημα είναι στα Documents. Ελέγξτε τι πήρε ΠΡΑΓΜΑΤΙΚΑ η VM. Κάτι δεν ταιριάζει…",
+              steps: [
+                { t: "Διαβάστε το αίτημα του Άρη", hint: ["cat Documents/aitima_IT.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*aitima/i); } },
+                { t: "Οι επεξεργαστές", hint: ["lscpu"], check: function (s) { return s.ran.lscpu; } },
+                { t: "Η μνήμη, σε Gi", hint: ["free -h"], check: function (s) { return H(s, /^free\s+-\w*h/); } },
+                { t: "Ο δίσκος, σε G", hint: ["df -h"], check: function (s) { return H(s, /^df\s+-\w*h/); } }
+              ],
+              asks: [
+                { q: "Κομμάτι 3: πόσους επεξεργαστές βλέπει ΠΡΑΓΜΑΤΙΚΑ η VM;", num: 2, piece: 2 },
+                { q: "Ποιο ΔΕΝ δόθηκε όπως ζητήθηκε; (επεξεργαστές / RAM / δίσκος)", a: [/επεξεργ|cpu|πυρην/] },
+                { q: "Πόση RAM βλέπει η VM (total, σε Gi);", num: 3.8 }
+              ] },
+            { title: "Αληθινή ή εικονική;", icon: "🕵️", setup: function (s) { tux(s, 3); },
+              story: "Η VM επιμένει ότι είναι «κανονικός» υπολογιστής. Αποδείξτε το αντίθετο με το ίδιο της το Τερματικό, και ελέγξτε αν δουλεύουν τα Guest Additions και το δίκτυο.",
+              steps: [
+                { t: "Δείτε την «ταυτότητα» του μηχανήματος", hint: ["hostnamectl"], check: function (s) { return s.ran.hostnamectl; } },
+                { t: "Ρωτήστε το ίδιο το σύστημα αν είναι εικονικό", hint: ["systemd-detect-virt"], check: function (s) { return s.ran["systemd-detect-virt"]; } },
+                { t: "Βρείτε τις διεργασίες των Guest Additions", hint: ["ps aux | grep VBox"], check: function (s) { return H(s, /^ps\b.*\|\s*grep\b.*vbox/i); } },
+                { t: "Δείτε τη διεύθυνση δικτύου", hint: ["ip a"], check: function (s) { return H(s, /^ip\s+a/); } }
+              ],
+              asks: [
+                { q: "Τι γράφει το hostnamectl στο Hardware Model;", a: ["virtualbox"] },
+                { q: "Κομμάτι 4: πόσες διεργασίες VBoxClient τρέχουν;", num: 3, piece: 3 },
+                { q: "Η διεύθυνση IPv4 της VM", a: ["10.0.2.15", "10.0.2.15/24"] }
+              ] },
+            { title: "Η κάρτα της VM", icon: "📇", setup: function (s) { tux(s, 4); },
+              story: "Τελευταίο: η Pixel Owl θέλει την «κάρτα» της VM στο Desktop, στο karta_vm.txt, με πέντε γραμμές: Διανομή:, RAM:, CPU:, Δίσκος:, Snapshot:. Γράψτε τις ΑΛΗΘΙΝΕΣ τιμές που βρήκατε, όχι όσα ζήτησε ο Άρης!",
+              steps: [
+                { t: "Πηγαίνετε στο Desktop", hint: ["cd ~/Desktop"], check: function (s) { return inDir(s, ["Desktop"]); } },
+                { t: "Γράψτε τις 5 γραμμές (η 1η με >, οι άλλες με >>)", hint: ['echo "Διανομή: Ubuntu 24.04 LTS" > karta_vm.txt', 'echo "RAM: 4096 MB" >> karta_vm.txt', 'echo "CPU: 2" >> karta_vm.txt', 'echo "Δίσκος: 25 GB" >> karta_vm.txt', 'echo "Snapshot: Καθαρή εγκατάσταση" >> karta_vm.txt'],
+                  check: function (s) { return keyLines(s, ["Desktop", "karta_vm.txt"], ["διανομη", "ram", "cpu", "δισκος", "snapshot"]); } },
+                { t: "Ελέγξτε ότι το CPU: λέει την αλήθεια", hint: ["cat karta_vm.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*karta_vm/) && fileLines(s, ["Desktop", "karta_vm.txt"]).some(function (l) { return /^\s*cpu\s*:\s*2\b/i.test(l); }); } }
+              ],
+              asks: [
+                { q: "Πόσες γραμμές έχει η κάρτα;", num: 5 },
+                { q: "Τι γράψατε στο CPU:;", num: 2 }
+              ] }
           ] }
       ]
     },
@@ -3999,64 +4035,6 @@
             { q: "Προσωρινά αρχεία· σβήνονται στην επανεκκίνηση", a: "/tmp" },
             { q: "Οι συσκευές, σαν αρχεία (δίσκοι, USB)", a: "/dev" }
           ] },
-        { id: "e9c", type: "term", os: "linux", tag: "Εύκολο", title: "Περιήγηση στο δέντρο", setup: lab9,
-          desc: "Ταξίδι με απόλυτες διαδρομές (ξεκινούν από τη /) και σχετικές (ξεκινούν από εκεί που είσαι). Το pwd σού λέει πάντα πού βρίσκεσαι.",
-          steps: [
-            { t: "Δες πού βρίσκεσαι", hint: ["pwd"], check: function (s) { return s.ran.pwd; } },
-            { t: "Πήγαινε στη ρίζα και δες τι έχει", hint: ["cd /", "ls"], check: function (s) { return s.flags.lsRoot; } },
-            { t: "Μπες στο etc με σχετική διαδρομή και διάβασε το hostname", hint: ["cd etc", "cat hostname"], check: function (s) { return H(s, /^cd\s+etc\/?$/) && H(s, /^cat\s+hostname/); } },
-            { t: "Γύρνα στο σπίτι σου με μία λέξη", hint: ["cd"], check: function (s) { return H(s, /^cd\s*(~\/?)?$/) && cwdIs(s, ["home", USER]); } },
-            { t: "Πήγαινε στα Documents με απόλυτη διαδρομή", hint: ["cd /home/mathitis/Documents"], check: function (s) { return H(s, /^cd\s+\/home\/mathitis\/documents\/?$/i); } },
-            { t: "Ανέβα έναν φάκελο και μπες στο Desktop, με μία εντολή", hint: ["cd ../Desktop"], check: function (s) { return H(s, /^cd\s+\.\.\/desktop/i) && inDir(s, ["Desktop"]); } }
-          ],
-          asks: [
-            { q: "Τι γράφει το /etc/hostname;", a: ["saek-pc"] },
-            { q: "Η απόλυτη διαδρομή του σπιτιού σου", a: ["/home/mathitis", "/home/mathitis/"] },
-            { q: "Τι σημαίνουν οι δύο τελείες (..);", a: [/πανω|γονικ|προηγουμεν|πισω|parent|πατερα|εξω/] },
-            { q: "Από ποιον χαρακτήρα ξεκινά κάθε απόλυτη διαδρομή;", a: ["/"] }
-          ] },
-        { id: "e9d", type: "term", os: "linux", tag: "Εύκολο", title: "ls: λεπτομέρειες και κρυφά", setup: lab9,
-          desc: "Το ls έχει παραμέτρους: -l (λεπτομέρειες), -a (και τα κρυφά), -h (μεγέθη «για ανθρώπους»). Στο Linux κρυφό είναι όποιο αρχείο αρχίζει από τελεία.",
-          steps: [
-            { t: "Δες τι έχει το σπίτι σου", hint: ["ls"], check: function (s) { return s.ran.ls; } },
-            { t: "Τώρα με λεπτομέρειες", hint: ["ls -l"], check: function (s) { return H(s, /^ls\s+-\w*l/); } },
-            { t: "Τώρα και τα κρυφά", hint: ["ls -a"], check: function (s) { return H(s, /^ls\s+-\w*a/); } },
-            { t: "Όλα μαζί, με μεγέθη σε K και M", hint: ["ls -lah"], check: function (s) { return H(s, /^ls\s+-(?=\w*l)(?=\w*a)(?=\w*h)\w+/); } }
-          ],
-          asks: [
-            { q: "Το όνομα ενός κρυφού αρχείου του σπιτιού σου", a: [".bashrc"] },
-            { q: "Με ποιο γράμμα ξεκινά η γραμμή ενός ΦΑΚΕΛΟΥ στο ls -l;", a: ["d"] },
-            { q: "Τι είναι η μία τελεία (.) στο ls -a;", a: [/τρεχ|εδω|ιδιος|αυτος|current/] }
-          ] },
-        { id: "e9e", type: "term", os: "linux", tag: "Μέτριο", title: "Φτιάχνω, αντιγράφω, μετακινώ, σβήνω", setup: lab9,
-          desc: "Οι εντολές του Εργαστηρίου 5, τώρα στο bash. Προσοχή: στο τερματικό δεν υπάρχει Κάδος ανακύκλωσης. Ό,τι σβήσει το rm, χάθηκε.",
-          steps: [
-            { t: "Φτιάξε τον φάκελο dokimi και μπες μέσα", hint: ["mkdir dokimi", "cd dokimi"], check: function (s) { return isDir(s, ["dokimi"]) && inDir(s, ["dokimi"]); } },
-            { t: "Φτιάξε δύο άδεια αρχεία", hint: ["touch a.txt b.txt"], check: function (s) { return markOnce(s, "_e9e", !!node(s, ["dokimi", "a.txt"]) && !!node(s, ["dokimi", "b.txt"])); } },
-            { t: "Αντίγραψε το a.txt σε c.txt", hint: ["cp a.txt c.txt"], check: function (s) { return !!node(s, ["dokimi", "c.txt"]) && H(s, /^cp\s+a\.txt\s+c\.txt/); } },
-            { t: "Μετονόμασε το b.txt σε neo.txt", hint: ["mv b.txt neo.txt"], check: function (s) { return !!node(s, ["dokimi", "neo.txt"]) && H(s, /^mv\s+b\.txt\s+neo\.txt/); } },
-            { t: "Σβήσε το a.txt", hint: ["rm a.txt"], check: function (s) { return s._e9e != null && !node(s, ["dokimi", "a.txt"]) && H(s, /^rm\s+a\.txt/); } },
-            { t: "Βγες έξω και σβήσε όλο τον φάκελο (δοκίμασε πρώτα το rmdir)", hint: ["cd ..", "rmdir dokimi", "rm -r dokimi"], check: function (s) { return s.flags.rmdirFull && !node(s, ["dokimi"]) && H(s, /^rm\s+-\w*r/); } }
-          ],
-          asks: [
-            { q: "Ποια εντολή κάνει ΚΑΙ μετακίνηση ΚΑΙ μετονομασία;", a: ["mv"] },
-            { q: "Τι απάντησε το rmdir; (στα αγγλικά)", a: [/not empty/] },
-            { q: "Πού πάνε τα αρχεία που σβήνει το rm;", a: [/πουθενα|χανονται|χαθηκ|οριστικ|καδο|nowhere/] }
-          ] },
-        { id: "e9f", type: "term", os: "linux", tag: "Μέτριο", title: "Διαβάζω αρχεία: cat, less, head, tail, wc", setup: lab9,
-          desc: "Το Documents/kastro_log.txt είναι η «καταγραφή» (log) μιας παρτίδας του Kastro. Δες το με πέντε διαφορετικούς τρόπους.",
-          steps: [
-            { t: "Όλο το αρχείο", hint: ["cat Documents/kastro_log.txt"], check: function (s) { return H(s, /^cat\s+.*kastro_log/); } },
-            { t: "Σελίδα-σελίδα (στο αληθινό: q για έξοδο)", hint: ["less Documents/kastro_log.txt"], check: function (s) { return s.flags.less; } },
-            { t: "Μόνο οι 5 πρώτες γραμμές", hint: ["head -n 5 Documents/kastro_log.txt"], check: function (s) { return H(s, /^head\b.*kastro_log/); } },
-            { t: "Μόνο οι 3 τελευταίες", hint: ["tail -n 3 Documents/kastro_log.txt"], check: function (s) { return H(s, /^tail\b.*kastro_log/); } },
-            { t: "Μέτρησε τις γραμμές", hint: ["wc -l Documents/kastro_log.txt"], check: function (s) { return H(s, /^wc\b.*kastro_log/) || H(s, /kastro_log.*\|\s*wc\b/); } }
-          ],
-          asks: [
-            { q: "Πόσες γραμμές έχει;", num: 40 },
-            { q: "Το τελικό σκορ (τελευταία γραμμή)", num: 4210 },
-            { q: "Ποια έκδοση του Kastro ξεκίνησε (1η γραμμή);", a: ["0.9", "v0.9"] }
-          ] },
         { id: "e9g", type: "quiz", tag: "Εύκολο", title: "Βοήθεια και συντομεύσεις",
           desc: "Όποιος δουλεύει στο τερματικό δεν θυμάται τα πάντα: ξέρει πού να ψάξει και ποια πλήκτρα γλιτώνουν πληκτρολόγηση.",
           hint: "man = εγχειρίδιο (q για έξοδο). Tab = συμπλήρωση. ↑ = προηγούμενη εντολή. Ctrl + C = σταμάτα.",
@@ -4069,46 +4047,6 @@
             { q: "Τι δείχνει το history;", opts: ["όλες τις εντολές που έγραψες, αριθμημένες", "τα αρχεία που άνοιξες", "το ιστορικό του browser"], a: "όλες τις εντολές που έγραψες, αριθμημένες" },
             { q: "Καθαρίζει την οθόνη", opts: ["clear (ή Ctrl + L)", "cls", "del"], a: "clear (ή Ctrl + L)" }
           ] },
-        { id: "e9h", type: "term", os: "linux", tag: "Μέτριο", title: "grep και find: ψάχνω", setup: lab9,
-          desc: "Το grep ψάχνει ΜΕΣΑ στα αρχεία (γραμμές με μια λέξη). Το find ψάχνει ΑΡΧΕΙΑ με βάση το όνομά τους. Βρες τι στράβωσε στην παρτίδα του Kastro.",
-          steps: [
-            { t: "Βρες τις γραμμές με σφάλμα (ERROR)", hint: ["grep ERROR Documents/kastro_log.txt"], check: function (s) { return H(s, /^grep\b.*error.*kastro_log/i); } },
-            { t: "Μέτρησέ τες", hint: ["grep -c ERROR Documents/kastro_log.txt"], check: function (s) { return H(s, /^grep\s+-\w*c\b.*error/i) || H(s, /grep\b.*error.*\|\s*wc\s+-l/i); } },
-            { t: "Ψάξε τον boss, χωρίς διάκριση κεφαλαίων-πεζών", hint: ["grep -i boss Documents/kastro_log.txt"], check: function (s) { return H(s, /^grep\s+-\w*i\w*\s+.*boss/i); } },
-            { t: "Βρες όλες τις εικόνες .png στο σπίτι σου", hint: ['find ~ -name "*.png"'], check: function (s) { return H(s, /^find\b.*-i?name\s+["']?\*\.png/i); } }
-          ],
-          asks: [
-            { q: "Πόσα ERROR έχει η καταγραφή;", num: 3 },
-            { q: "Τι ώρα έγινε το ΠΡΩΤΟ ERROR; (ΩΩ:ΛΛ:ΔΔ)", a: ["18:04:36"] },
-            { q: "Πόσες γραμμές βρήκε το grep -i boss;", num: 2 },
-            { q: "Πόσες εικόνες .png βρήκε το find;", num: 4 }
-          ] },
-        { id: "e9i", type: "term", os: "linux", tag: "Μέτριο", title: "Ανακατεύθυνση και σωλήνες: > >> |", setup: lab9,
-          desc: "Το > γράφει την έξοδο μιας εντολής σε αρχείο (σβήνοντας ό,τι είχε), το >> την προσθέτει στο τέλος. Το | (σωλήνας) δίνει την έξοδο μιας εντολής στην επόμενη. Ίδια με το Εργαστήριο 5!",
-          steps: [
-            { t: "Γράψε τη λίστα του Documents σε αρχείο", hint: ["ls Documents > lista.txt"], check: function (s) { return !!node(s, ["lista.txt"]) && H(s, /^ls\b.*>\s*lista\.txt/); } },
-            { t: "Πρόσθεσε στο τέλος μία γραμμή", hint: ['echo "--- τέλος λίστας ---" >> lista.txt'], check: function (s) { return H(s, />>\s*lista\.txt/) && fileLines(s, ["lista.txt"]).length >= 2; } },
-            { t: "Δες το αρχείο", hint: ["cat lista.txt"], check: function (s) { return H(s, /^cat\s+lista\.txt/); } },
-            { t: "Πόσες διεργασίες firefox τρέχουν; Με δύο σωλήνες", hint: ["ps aux | grep firefox | wc -l"], check: function (s) { return H(s, /^ps\b.*\|\s*grep\b.*firefox.*\|\s*wc\s+-l/); } }
-          ],
-          asks: [
-            { q: "Πόσες γραμμές έχει τώρα το lista.txt;", a: function (s) { return [String(fileLines(s, ["lista.txt"]).length)]; } },
-            { q: "Πόσες διεργασίες firefox τρέχουν;", num: 6 },
-            { q: "Ποιο σύμβολο ΣΒΗΝΕΙ ό,τι είχε το αρχείο πριν γράψει;", a: [">"] }
-          ] },
-        { id: "e9j", type: "term", os: "linux", tag: "Δύσκολο", title: "Το Kastro, τώρα σε bash", setup: lab9,
-          desc: "Θυμάσαι την αποστολή Kastro του Εργαστηρίου 5; Στήσε τον φάκελο ενός νέου project της Pixel Owl μόνο με bash: πρώτα οι φάκελοι, μετά τα αρχεία, μετά έλεγχος. Οι εικόνες του είναι στο Pictures/kastro.",
-          steps: [
-            { t: "Με ΜΙΑ εντολή: οι φάκελοι src, assets και docs μέσα στο kastro2", hint: ["mkdir -p kastro2/{src,assets,docs}"], check: function (s) { return ["src", "assets", "docs"].every(function (d) { return isDir(s, ["kastro2", d]); }); } },
-            { t: "Τα άδεια αρχεία main.js και player.js στο src", hint: ["touch kastro2/src/main.js kastro2/src/player.js"], check: function (s) { return !!node(s, ["kastro2", "src", "main.js"]) && !!node(s, ["kastro2", "src", "player.js"]); } },
-            { t: "Αντίγραψε όλες τις εικόνες .png στο assets", hint: ["cp Pictures/kastro/*.png kastro2/assets/"], check: function (s) { return ["hero.png", "castle.png", "door.png"].every(function (f) { return !!node(s, ["kastro2", "assets", f]); }); } },
-            { t: "Ένα README.md στο docs", hint: ['echo "# Kastro 2 · Pixel Owl" > kastro2/docs/README.md'], check: function (s) { var r = node(s, ["kastro2", "docs", "README.md"]); return !!(r && r.n.x); } },
-            { t: "Δες όλο το project", hint: ["ls -R kastro2", "find kastro2"], check: function (s) { return H(s, /^ls\s+-\w*R\w*\s+kastro2/) || H(s, /^find\s+kastro2/); } }
-          ],
-          asks: [
-            { q: "Πόσα αρχεία (όχι φάκελοι) έχει το kastro2;", a: function (s) { return [String(countFiles(node(s, ["kastro2"])))]; } },
-            { q: "Η παράμετρος του mkdir που φτιάχνει και τους «γονικούς» φακέλους", a: ["-p"] }
-          ] },
         { id: "e9k", type: "quiz", tag: "Εύκολο", title: "cmd ↔ bash",
           desc: "Ο πίνακας αντιστοιχίας του παραδοτέου: για κάθε εντολή του cmd (Εργαστήριο 5), η αντίστοιχη του bash.",
           hint: "Στο bash οι εντολές είναι σύντομες: list → ls, copy → cp, move → mv, remove → rm, concatenate → cat.",
@@ -4118,7 +4056,83 @@
             { q: "ren", a: "mv", why: "Στο bash το mv κάνει και μετακίνηση και μετονομασία." }, { q: "del", a: "rm" }, { q: "type", a: "cat" },
             { q: "cls", a: "clear" }, { q: "findstr", a: "grep" }, { q: "tasklist", a: "ps aux" }, { q: "εντολή /?", a: "man" }
           ] },
-        { id: "e9l", type: "term", os: "linux", tag: "Ο στόχος", title: "Πίνακας αντιστοιχίας και ιστορικό", setup: lab9,
+        { id: "e9game", type: "game", os: "linux", tag: "Ο στόχος", title: "🐞 Κυνήγι του bug",
+          desc: "Το escape room του εργαστηρίου, σε ομάδες: 5 κεφάλαια στο bash, ένας κωδικός, χρονόμετρο και πόντοι. Κάθε υπόδειξη κοστίζει 2 πόντους. Όταν τελειώσετε, δείξτε την οθόνη της νίκης στον εκπαιδευτή!",
+          brand: { ava: "🦉", sub: "κυνήγι του bug", hero: "🐞", kick: "Escape room στο bash", name: "ΚΥΝΗΓΙ ΤΟΥ BUG",
+            win: "ΤΟ BUG ΒΡΕΘΗΚΕ!", winText: "βρήκε το bug, τις χαμένες εικόνες και έσωσε το Kastro 2.", cheer: "🏆 Το bug βρέθηκε!" },
+          intro: ["Χθες το βράδυ το Kastro 2 κράσαρε τρεις φορές στη VM της Pixel Owl.", "Μαζί χάθηκαν και οι εικόνες του παιχνιδιού.",
+            "Ο Άρης ξέρει τι έγινε, αλλά είναι σε σεμινάριο όλη μέρα, χωρίς κινητό.", "Πριν φύγει, άφησε ίχνη σε όλο το δέντρο καταλόγων του Linux.",
+            "Η ομάδα σας πρέπει να τα ακολουθήσει, να βρει το bug και να ξαναστήσει το project.", "Ποντίκι δεν έχει. Μόνο bash."],
+          code: /^gr\W*ep\W*3\W*5$/, codeFormat: "κομμάτι 1 · κομμάτι 2 – κομμάτι 3 · κομμάτι 4",
+          chapters: [
+            { title: "Τα ίχνη", icon: "🗺", setup: function (s) { bug(s, 1); },
+              story: "Ο Άρης άφησε σημείωμα στο Desktop και ίχνη σε όλο το δέντρο. Ακολουθήστε τα με cd και απόλυτες διαδρομές: το πρώτο κρύβεται καλά…",
+              steps: [
+                { t: "Διαβάστε το σημείωμα στο Desktop", hint: ["cat ~/Desktop/SIMEIOMA.txt"], check: function (s) { return H(s, /^(cat|less)\s+.*simeioma/i); } },
+                { t: "Πηγαίνετε στον φάκελο με τα προσωρινά αρχεία όλων", hint: ["cd /tmp"], check: function (s) { return H(s, /^cd\s+\/tmp\/?$/); } },
+                { t: "Δείτε ΚΑΙ τα κρυφά του", hint: ["ls -a"], check: function (s) { return H(s, /^ls\s+-\w*a/); } },
+                { t: "Διαβάστε το ίχνος", hint: ["cat .ixnos"], check: function (s) { return H(s, /^(cat|less)\s+\S*\.ixnos/); } }
+              ],
+              asks: [
+                { q: "Κομμάτι 1 του κωδικού", a: ["gr"], piece: 0 },
+                { q: "Η απόλυτη διαδρομή του φακέλου με τα προσωρινά", a: ["/tmp", "/tmp/"] },
+                { q: "Γιατί το σκέτο ls δεν έδειχνε το ίχνος;", a: [/τελει|κρυφ|\./] }
+              ] },
+            { title: "Το μεγάλο log", icon: "📜", setup: function (s) { bug(s, 2); },
+              story: "Το log της χθεσινής παρτίδας είναι στο /var/log/pixelowl. Είναι μεγάλο: μην το διαβάσετε όλο! Μετρήστε το, δείτε το τέλος του και ψάξτε τα σφάλματα. Ο Άρης έγραψε και κάτι ΜΕΣΑ στο log, σε μια γραμμή με τη λέξη «κομμάτι».",
+              steps: [
+                { t: "Πηγαίνετε στον φάκελο του log", hint: ["cd /var/log/pixelowl"], check: function (s) { return cwdIs(s, ["var", "log", "pixelowl"]); } },
+                { t: "Μετρήστε τις γραμμές του", hint: ["wc -l kastro_log.txt"], check: function (s) { return H(s, /^wc\b.*kastro_log/) || H(s, /kastro_log.*\|\s*wc\b/); } },
+                { t: "Δείτε μόνο το τέλος του", hint: ["tail -n 3 kastro_log.txt"], check: function (s) { return H(s, /^tail\b.*kastro_log/); } },
+                { t: "Βρείτε τα σφάλματα", hint: ["grep ERROR kastro_log.txt"], check: function (s) { return H(s, /^grep\b.*error/i); } },
+                { t: "Βρείτε τη γραμμή του Άρη", hint: ["grep κομμάτι kastro_log.txt"], check: function (s) { return H(s, /^grep\b.*κομμ/i); } }
+              ],
+              asks: [
+                { q: "Πόσες γραμμές έχει το log;", num: 41 },
+                { q: "Κομμάτι 2 του κωδικού", a: ["ep"], piece: 1 },
+                { q: "Κομμάτι 3: πόσες γραμμές ERROR έχει;", num: 3, piece: 2 },
+                { q: "Το τελικό σκορ της παρτίδας", num: 4210 }
+              ] },
+            { title: "Οι χαμένες εικόνες", icon: "🔎", setup: function (s) { bug(s, 3); },
+              story: "Ένα ERROR λέει ότι λείπει η boss_attack.png. Ο Άρης θυμάται μόνο ότι τις εικόνες τις έκρυψε «κάπου στα Downloads, σε φάκελο μέσα σε φάκελο μέσα σε φάκελο». Μην ψάχνετε με το χέρι: βάλτε το find να ψάξει.",
+              steps: [
+                { t: "Βρείτε ΟΛΕΣ τις εικόνες .png του σπιτιού σας", hint: ['find ~ -name "*.png"'], check: function (s) { return H(s, /^find\b.*-i?name\s+["']?\*\.png/i); } },
+                { t: "Βρείτε πού είναι η εικόνα του boss", hint: ['find ~ -name "boss*"'], check: function (s) { return H(s, /^find\b.*-i?name\s+["']?boss/i); } },
+                { t: "Δείτε με λεπτομέρειες τον φάκελο που τις κρύβει", hint: ["ls -l ~/Downloads/palia/backup/eikones_kastro"], check: function (s) { return H(s, /^ls\s+-\w*l\w*\s+.*eikones_kastro/); } }
+              ],
+              asks: [
+                { q: "Κομμάτι 4: πόσες εικόνες .png βρήκε το find σε όλο το σπίτι;", num: 5, piece: 3 },
+                { q: "Το όνομα του φακέλου που τις έκρυβε", a: ["eikones_kastro"] },
+                { q: "Πόσο μεγάλο (bytes) είναι το castle.png;", num: 131072 }
+              ] },
+            { title: "Το Kastro 2", icon: "🏗", setup: function (s) { bug(s, 4); },
+              story: "Βρήκατε τις εικόνες! Τώρα στήστε σωστά το project στο ~/kastro2: φάκελοι src, assets και docs, οι εικόνες στο assets (ο γραφίστας θέλει το castle.png να λέγεται kastro.png) και σβήστε τον παλιό φάκελο palia.",
+              steps: [
+                { t: "Με ΜΙΑ εντολή: οι φάκελοι src, assets, docs μέσα στο kastro2", hint: ["cd", "mkdir -p kastro2/{src,assets,docs}"], check: function (s) { return ["src", "assets", "docs"].every(function (d) { return isDir(s, ["kastro2", d]); }); } },
+                { t: "Αντιγράψτε όλες τις .png στο assets", hint: ["cp Downloads/palia/backup/eikones_kastro/*.png kastro2/assets/"], check: function (s) { return ["boss_attack.png", "hero.png", "door.png"].every(function (f) { return !!node(s, ["kastro2", "assets", f]); }); } },
+                { t: "Μετονομάστε το castle.png σε kastro.png", hint: ["mv kastro2/assets/castle.png kastro2/assets/kastro.png"], check: function (s) { return !!node(s, ["kastro2", "assets", "kastro.png"]) && !node(s, ["kastro2", "assets", "castle.png"]); } },
+                { t: "Ένα άδειο main.js στο src", hint: ["touch kastro2/src/main.js"], check: function (s) { return !!node(s, ["kastro2", "src", "main.js"]); } },
+                { t: "Σβήστε τον φάκελο palia με ό,τι έχει μέσα", hint: ["rm -r Downloads/palia"], check: function (s) { return !node(s, ["Downloads", "palia"]) && !!node(s, ["kastro2", "assets", "kastro.png"]); } }
+              ],
+              asks: [
+                { q: "Πόσα αρχεία έχει τώρα το kastro2/assets;", num: 4 },
+                { q: "Η παράμετρος του rm που σβήνει και φακέλους", a: ["-r", "-rf", "-R"] }
+              ] },
+            { title: "Η αναφορά", icon: "📝", setup: function (s) { bug(s, 5); },
+              story: "Τελευταίο: η αναφορά για τον Άρη στο kastro2/docs/anafora.txt. Μέσα όλες οι γραμμές ERROR του log και στο τέλος μια γραμμή με τη λύση. Μετά σώστε και το ιστορικό σας: μπορεί να το ζητήσει ο εκπαιδευτής!",
+              steps: [
+                { t: "Οι γραμμές ERROR του log, κατευθείαν στην αναφορά", hint: ["grep ERROR /var/log/pixelowl/kastro_log.txt > kastro2/docs/anafora.txt"], check: function (s) { return H(s, /^grep\b.*error.*>\s*\S*anafora\.txt/i) && fileLines(s, ["kastro2", "docs", "anafora.txt"]).filter(function (l) { return /error/i.test(l); }).length >= 3; } },
+                { t: "Προσθέστε στο τέλος μια γραμμή με τη λύση", hint: ['echo "Λύση: οι εικόνες βρέθηκαν και μπήκαν στο assets" >> kastro2/docs/anafora.txt'], check: function (s) { return H(s, />>\s*\S*anafora\.txt/) && fileLines(s, ["kastro2", "docs", "anafora.txt"]).length >= 4; } },
+                { t: "Μετρήστε τις γραμμές της αναφοράς", hint: ["wc -l kastro2/docs/anafora.txt"], check: function (s) { return H(s, /^wc\b.*anafora/) || H(s, /anafora.*\|\s*wc\b/); } },
+                { t: "Μετρήστε τις εικόνες με σωλήνα", hint: ["ls kastro2/assets | wc -l"], check: function (s) { return H(s, /^ls\b.*assets.*\|\s*wc\s+-l/); } },
+                { t: "Σώστε το ιστορικό σας", hint: ["history > kastro2/docs/istoriko.txt"], check: function (s) { return H(s, /^history\b.*>\s*\S*istoriko/) && fileLines(s, ["kastro2", "docs", "istoriko.txt"]).length >= 3; } }
+              ],
+              asks: [
+                { q: "Πόσες γραμμές έχει η anafora.txt;", a: function (s) { return [String(fileLines(s, ["kastro2", "docs", "anafora.txt"]).length)]; } },
+                { q: "Τι έβγαλε το ls kastro2/assets | wc -l;", num: 4 }
+              ] }
+          ] },
+        { id: "e9l", type: "term", os: "linux", tag: "Για το σπίτι", title: "Πίνακας αντιστοιχίας και ιστορικό", setup: lab9,
           desc: "Το παραδοτέο: στον φάκελο ergasia9 (1) το antistoixia.txt με τουλάχιστον 8 γραμμές της μορφής «dir = ls» και (2) το ιστορικό των εντολών σου στο ergasia9.txt.",
           steps: [
             { t: "Φτιάξε τον φάκελο ergasia9 και μπες μέσα", hint: ["mkdir ergasia9", "cd ergasia9"], check: function (s) { return isDir(s, ["ergasia9"]) && inDir(s, ["ergasia9"]); } },
@@ -4429,8 +4443,8 @@
     e6i: ["6", [16]], e6j: ["6", [16]], e6k: ["6", [18]], e6l: ["6", [20]],
     e7a: ["7", [3]], e7b: ["7", [5]], e7c: ["7", [7]], e7d: ["7", [7]], e7e: ["7", [7]], e7f: ["7", [7]], e7g: ["7", [10]], e7h: ["7", [12]],
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
-    e8a: ["8", [3]], e8b: ["8", [5]], e8c: ["8", [5]], e8d: ["8", [8]], e8e: ["8", [10]], e8f: ["8", [12]], e8g: ["8", [14]], e8h: ["8", [14]], e8i: ["8", [14]], e8j: ["8", [17]], e8k: ["8", [19]],
-    e9a: ["9", [3]], e9b: ["9", [5]], e9c: ["9", [5]], e9d: ["9", [8]], e9e: ["9", [10]], e9f: ["9", [12]], e9g: ["9", [12]], e9h: ["9", [15]], e9i: ["9", [17]], e9j: ["9", [19]], e9k: ["9", [21]], e9l: ["9", [22]],
+    e8a: ["8", [3]], e8b: ["8", [5]], e8c: ["8", [5]], e8d: ["8", [8]], e8e: ["8", [10]], e8f: ["8", [12]], e8j: ["8", [14]], e8game: ["8", [16, 17, 18, 19, 20, 21]],
+    e9a: ["9", [3]], e9b: ["9", [5]], e9g: ["9", [9]], e9k: ["9", [13]], e9game: ["9", [7, 8, 9, 11, 12, 15]], e9l: ["9", [21]],
     e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
   };
   function refHTML(e) {
@@ -4789,7 +4803,12 @@
   // type: "game" — intro: [γραμμές ιστορίας], chapters: [{ title, icon, story, setup, steps, asks }], code: /regex/ (ο κωδικός παράδοσης)
   // Στα asks, piece: N = η απάντηση είναι το κομμάτι N του κωδικού (γεμίζει το «σακίδιο»).
   // Πόντοι: +10 κάθε κεφάλαιο, +20 η παράδοση, −2 κάθε υπόδειξη, −1 κάθε λάθος κωδικός. Η κατάσταση μένει στον browser της ομάδας.
+  // brand: τα κείμενα της οθόνης (λείπουν = της αποστολής Kastro) · dashAt: πριν από ποιο κομμάτι μπαίνει η παύλα του κωδικού
   var G_PTS = { chapter: 10, vault: 20, hint: 2, wrong: 1 }, gSims = {}, GV = null;
+  var G_BRAND = { ava: "🦉", logo: "PIXEL OWL", sub: "αποστολή Kastro", hero: "🏰", kick: "Escape room στη Γραμμή εντολών", name: "ΑΠΟΣΤΟΛΗ KASTRO",
+    win: "ΤΟ KASTRO ΠΑΡΑΔΟΘΗΚΕ!", winText: "έσωσε την Pixel Owl.", cheer: "🏆 Το Kastro παραδόθηκε!" };
+  function gB(e, k) { return (e.brand && e.brand[k]) || G_BRAND[k]; }
+  function gDash(e, i) { return i === (e.dashAt == null ? 2 : e.dashAt) ? '<i class="kg-dash">–</i>' : ""; }
   function gState(e, v) {
     var k = "sls:game:" + e.id, st;
     if (v !== undefined) { store(k, JSON.stringify(v)); return v; }
@@ -4866,9 +4885,9 @@
   }
   function gHud(e, st) {
     var p = gPieces(e, st), slots = p.map(function (v, i) {
-      return (i === 2 ? '<i class="kg-dash">–</i>' : "") + '<span class="kg-slot' + (v ? " on" : "") + '" title="Κομμάτι ' + (i + 1) + '">' + (v ? esc(v) : "?") + "</span>";
+      return gDash(e, i) + '<span class="kg-slot' + (v ? " on" : "") + '" title="Κομμάτι ' + (i + 1) + '">' + (v ? esc(v) : "?") + "</span>";
     }).join("");
-    return '<div class="kg-hud"><div class="kg-logo"><span>🦉</span><b>PIXEL OWL</b><small>αποστολή Kastro</small></div>' +
+    return '<div class="kg-hud"><div class="kg-logo"><span>' + gB(e, "ava") + "</span><b>" + esc(gB(e, "logo")) + "</b><small>" + esc(gB(e, "sub")) + "</small></div>" +
       (st.team ? '<div class="kg-chip">👥 ' + esc(st.team) + "</div>" : "") +
       '<div class="kg-chip">⏱ <b class="kg-clock">' + gClock(st) + '</b></div><div class="kg-chip">⭐ <b>' + gScore(st) + "</b></div>" +
       '<div class="kg-bag" title="Ο κωδικός παράδοσης">🔑 ' + slots + "</div></div>";
@@ -4887,12 +4906,12 @@
     var e = GV.e, st = gState(e), box = GV.box, html;
     GV.screen = !st.t0 ? "intro" : st.won ? "win" : GV.c === "vault" ? "vault" : "chap";
     if (GV.screen === "intro") {
-      html = '<div class="kg-intro"><div class="kg-castle" aria-hidden="true">🏰</div><div class="kg-kick">Escape room στη Γραμμή εντολών</div><h3 class="kg-title">ΑΠΟΣΤΟΛΗ KASTRO</h3>' +
+      html = '<div class="kg-intro"><div class="kg-castle" aria-hidden="true">' + gB(e, "hero") + '</div><div class="kg-kick">' + esc(gB(e, "kick")) + '</div><h3 class="kg-title">' + esc(gB(e, "name")) + "</h3>" +
         '<div class="kg-story">' + e.intro.map(function (l, i) { return '<p style="--d:' + (0.3 + i * 0.7) + 's">' + esc(l) + "</p>"; }).join("") + "</div>" +
-        '<ul class="kg-rules"><li>🗺 <b>4 κεφάλαια</b> και η παράδοση</li><li>🔑 κάθε κεφάλαιο κρύβει <b>κομμάτια του κωδικού</b></li><li>⏱ το χρονόμετρο ξεκινά τώρα</li><li>💡 κάθε υπόδειξη: <b>−' + G_PTS.hint + " πόντοι</b></li></ul>" +
+        '<ul class="kg-rules"><li>🗺 <b>' + e.chapters.length + ' κεφάλαια</b> και η παράδοση</li><li>🔑 κάθε κεφάλαιο κρύβει <b>κομμάτια του κωδικού</b></li><li>⏱ το χρονόμετρο ξεκινά τώρα</li><li>💡 κάθε υπόδειξη: <b>−' + G_PTS.hint + " πόντοι</b></li></ul>" +
         '<div class="kg-start"><input class="kg-team" maxlength="24" placeholder="Όνομα ομάδας" aria-label="Όνομα ομάδας" value="' + esc(st.team || "") + '"><button type="button" class="kg-btn" data-g="start">▶ Ξεκινάμε!</button></div></div>';
     } else if (GV.screen === "win") {
-      html = gHud(e, st) + '<div class="kg-win"><div class="kg-trophy" aria-hidden="true">🏆</div><h3>ΤΟ KASTRO ΠΑΡΑΔΟΘΗΚΕ!</h3><p>Η ομάδα <b>' + esc(st.team || "χωρίς όνομα") + "</b> έσωσε την Pixel Owl.</p>" +
+      html = gHud(e, st) + '<div class="kg-win"><div class="kg-trophy" aria-hidden="true">🏆</div><h3>' + esc(gB(e, "win")) + '</h3><p>Η ομάδα <b>' + esc(st.team || "χωρίς όνομα") + "</b> " + esc(gB(e, "winText")) + "</p>" +
         '<div class="kg-stats"><div><small>Χρόνος</small><b>' + gClock(st) + '</b></div><div><small>Πόντοι</small><b>⭐ ' + gScore(st) + '</b></div><div><small>Υποδείξεις</small><b>💡 ' + Object.keys(st.hints).length +
         '</b></div><div><small>Λάθος κωδικοί</small><b>❌ ' + st.wrong + "</b></div></div>" +
         '<p class="kg-note">📸 Δείξτε αυτή την οθόνη στον εκπαιδευτή.</p><button type="button" class="kg-btn ghost" data-g="again">↺ Νέο παιχνίδι</button></div>';
@@ -4900,7 +4919,7 @@
       var p = gPieces(e, st);
       html = gHud(e, st) + gMap(e, st) + '<div class="kg-vault' + (GV.shake ? " shake" : "") + '"><div class="kg-safe" aria-hidden="true">🔐</div><h3>Η παράδοση</h3>' +
         "<p>Ενώστε τα κομμάτια σας: <b>" + esc(e.codeFormat) + "</b></p>" +
-        '<div class="kg-bag big">' + p.map(function (v, i) { return (i === 2 ? '<i class="kg-dash">–</i>' : "") + '<span class="kg-slot on">' + esc(v || "?") + "</span>"; }).join("") + "</div>" +
+        '<div class="kg-bag big">' + p.map(function (v, i) { return gDash(e, i) + '<span class="kg-slot on">' + esc(v || "?") + "</span>"; }).join("") + "</div>" +
         '<div class="kg-start"><input class="kg-code" maxlength="16" placeholder="Ο κωδικός" aria-label="Ο κωδικός παράδοσης" autocomplete="off" spellcheck="false"><button type="button" class="kg-btn" data-g="open">🔓 Άνοιξε</button></div>' +
         '<p class="kg-err">' + (GV.shake ? "❌ Λάθος κωδικός! −" + G_PTS.wrong + " πόντος. Ξαναμετρήστε τα κομμάτια σας." : "&nbsp;") + "</p></div>";
       GV.shake = false;
@@ -4909,7 +4928,7 @@
       current = s;
       html = gHud(e, st) + gMap(e, st) +
         '<div class="kg-chap"><div class="kg-head"><span class="kg-big">' + ch.icon + "</span><div><small>ΚΕΦΑΛΑΙΟ " + (c + 1) + " / " + e.chapters.length + "</small><h3>" + esc(ch.title) + "</h3></div></div>" +
-        '<div class="kg-msg"><span class="kg-ava" aria-hidden="true">🦉</span><p>' + esc(ch.story) + "</p></div>" +
+        '<div class="kg-msg"><span class="kg-ava" aria-hidden="true">' + gB(e, "ava") + "</span><p>" + esc(ch.story) + "</p></div>" +
         '<div class="kg-cols"><div class="kg-box"><h4>🎯 Στόχοι</h4><ol class="kg-goals"></ol></div>' +
         '<div class="kg-box"><h4>🔎 Ερωτήματα <small>η απάντηση είναι στην έξοδο των εντολών</small></h4>' + (ch.asks || []).map(function (q, i) {
           var v = st.ans[c][i] || "", ok = v && gAskOk(ch, c, i, v);
@@ -4980,7 +4999,7 @@
         if (!v) return;
         if (e.code.test(v)) {
           st.won = true; st.t1 = Date.now(); gState(e, st); gDraw();
-          solved(e); api.celebrate("🏆 Το Kastro παραδόθηκε! Ομάδα " + st.team + " · " + gClock(st) + " · " + gScore(st) + " ⭐");
+          solved(e); api.celebrate(gB(e, "cheer") + " Ομάδα " + st.team + " · " + gClock(st) + " · " + gScore(st) + " ⭐");
         } else { st.wrong++; gState(e, st); GV.shake = true; gDraw(); }
       } else if (act === "again" || act === "restart") {
         if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Σίγουρα; Όλα από την αρχή"; return; }
