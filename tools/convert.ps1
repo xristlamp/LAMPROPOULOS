@@ -18,6 +18,7 @@ $map = @(
   @("ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ\ΣΛΣ_Εργαστήριο08_VirtualBox_και_Ubuntu.pptx",        "markopoulo\sls-08-virtualbox-ubuntu"),
   @("ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ\ΣΛΣ_Εργαστήριο09_Ubuntu_GNOME.pptx",                 "markopoulo\sls-09-ubuntu-gnome"),
   @("ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ\ΣΛΣ_Εργαστήριο10_Δικαιώματα_χρήστες_πακέτα.pptx",     "markopoulo\sls-10-dikaiomata-apt"),
+  @("ΣΑΕΚ ΜΑΡΚΟΠΟΥΛΟΥ\ΣΛΣ_Εργαστήριο11_Εικονικοποίηση_σε_βάθος.pptx",     "markopoulo\sls-11-eikonikopoiisi"),
   @("ΣΑΕΚ_GLYFADA\Μάθημα01_Γνωριμία_με_την_Python_v2.pptx",              "glyfada\python-01-gnorimia"),
   @("ΣΑΕΚ_GLYFADA\Μάθημα02_if_while_for.pptx",                           "glyfada\python-02-if-while-for"),
   @("ΣΑΕΚ_GLYFADA\Μάθημα03_Λίστες_και_πλειάδες_v2.pptx",                 "glyfada\python-03-listes"),

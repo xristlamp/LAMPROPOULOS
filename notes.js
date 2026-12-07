@@ -205,6 +205,15 @@ window.SITE = {
           pptx: "files/markopoulo/sls-10-dikaiomata-apt.pptx",
           visible: true,
         },
+        {
+          title: "Εργαστήριο 11 · Εικονικοποίηση σε βάθος: το μηχανοστάσιο",
+          kind: "Θεωρία + ασκήσεις",
+          date: "2027-01-12",
+          desc: "Hypervisors Τύπου 1 και Τύπου 2, τι κερδίζει μια επιχείρηση, εικονικά δίκτυα, cluster, backup και High Availability, cloud (IaaS, PaaS, SaaS). Στην προσομοίωση του site: η αίθουσα server της Pixel Owl με τον Proxmox VE. Μετακόμιση 4 παλιών server σε VM, δύο VM σε κλειστό δίκτυο με ping, και «ο server έπεσε!».",
+          pdf: "files/markopoulo/sls-11-eikonikopoiisi.pdf",
+          pptx: "files/markopoulo/sls-11-eikonikopoiisi.pptx",
+          visible: true,
+        },
       ],
     },
     {

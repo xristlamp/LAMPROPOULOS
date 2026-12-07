@@ -4184,6 +4184,85 @@
             { q: "Ο αριθμός chmod για το αντίγραφο", num: 600 }
           ] }
       ]
+    },
+    {
+      id: "e11", num: 11, title: "Εικονικοποίηση σε βάθος: το μηχανοστάσιο", short: "Hypervisors · cloud", date: "2027-01-12",
+      ex: [
+        { id: "e11a", type: "quiz", tag: "Εύκολο", title: "Τύπου 1 ή Τύπου 2;",
+          desc: "Τύπου 1 (bare metal): ο hypervisor ΕΙΝΑΙ το λειτουργικό του server, πάνω στο υλικό. Τύπου 2 (hosted): ένα πρόγραμμα που τρέχει πάνω σε Windows, macOS ή Linux. Πού ανήκει το καθένα;",
+          hint: "Ρώτα: «από κάτω του υπάρχει άλλο λειτουργικό;» Αν ναι, είναι Τύπου 2. Τα προγράμματα που κατεβάζεις στο PC σου είναι Τύπου 2. Αυτά που μπαίνουν από USB σε άδειο server είναι Τύπου 1.",
+          opts: ["Τύπου 1", "Τύπου 2"],
+          items: [
+            { q: "VMware ESXi: μπαίνει από USB σε άδειο server", a: "Τύπου 1" },
+            { q: "Oracle VirtualBox: το κατεβάζεις στα Windows σου", a: "Τύπου 2" },
+            { q: "Proxmox VE: εγκατάσταση που σβήνει όλο τον δίσκο του server", a: "Τύπου 1" },
+            { q: "VMware Workstation Pro: πρόγραμμα για Windows και Linux", a: "Τύπου 2" },
+            { q: "Microsoft Hyper-V Server: τρέχει κατευθείαν στο υλικό", a: "Τύπου 1" },
+            { q: "Parallels Desktop: πρόγραμμα για Mac", a: "Τύπου 2" },
+            { q: "Οι server του cloud (AWS, Azure, Google Cloud): χιλιάδες VM σε κάθε αίθουσα", a: "Τύπου 1", why: "Στο cloud κάθε δευτερόλεπτο και κάθε watt μετράει: κανένα περιττό λειτουργικό «από κάτω»." },
+            { q: "Πιο γρήγορος, γιατί δεν υπάρχει ενδιάμεσο λειτουργικό", a: "Τύπου 1" },
+            { q: "Ιδανικός για δοκιμές στο laptop ενός μαθητή", a: "Τύπου 2" }
+          ] },
+        { id: "e11room", type: "dc", preset: "p2v", tag: "Ο στόχος", title: "🏭 Μετακόμιση στο μηχανοστάσιο",
+          desc: "Η Pixel Owl έχει 4 παλιούς server: ένας για κάθε δουλειά, που κάθεται σχεδόν όλη μέρα και καίει ρεύμα. Ήρθε ένας νέος server. Βάλε πάνω του έναν hypervisor Τύπου 1 (Proxmox VE), μετάφερε τους 4 παλιούς σε VM και σβήσε τους. Καμία υπηρεσία δεν πρέπει να «πέσει»!",
+          missions: [
+            { t: "Μέτρησε τους 4 παλιούς server: πόση RAM και CPU χρησιμοποιούν στ' αλήθεια;", hint: "🏭 Αίθουσα server → «ℹ Στοιχεία» σε κάθε παλιό server. Κοίτα το «χρησιμοποιεί» και το «μέγιστο».", check: function (st) { return (st.flags.inspect || []).length >= 4; } },
+            { t: "Εγκατάστησε τον Proxmox VE στον νέο SRV-NEW (Τύπου 1: κατευθείαν στο υλικό)", hint: "SRV-NEW → 💿 Βάλε το USB → Install (Graphical) → I agree → δίσκος /dev/sda → κωδικός (γράψ' τον κάπου!) → IP ελεύθερη, π.χ. 192.168.1.10/24 → Install → Reboot.", check: function (st) { return !!st.flags.installed; } },
+            { t: "Άνοιξε την κονσόλα web από τον browser και συνδέσου ως root", hint: "Η διεύθυνση γράφεται στην οθόνη του server: 🌐 Browser → https://192.168.1.10:8006 → «Συνέχεια» στην προειδοποίηση → root και ο κωδικός της εγκατάστασης.", check: function (st) { return !!st.flags.login; } },
+            { t: "Μετάτρεψε (P2V) και τους 4 παλιούς server σε VM", hint: "🖥 Create VM → Name (π.χ. web) → OS: 🔄 Μετατροπή φυσικού server → διάλεξε server → Next ως το Finish. Τέσσερις φορές.", check: function (st) { return window.DCSIM.api.OLD.every(function (o) { return st.vms.some(function (v) { return v.svc === o.id; }); }); } },
+            { t: "Ξεκίνα και τις 4 VM, με RAM αρκετή (όσο το «μέγιστο» του server) αλλά όχι σπατάλη", hint: "▶ Start. Αν «δεν φτάνει η μνήμη»: Hardware → Memory → Edit. Τα παλιά μηχανήματα είχαν πολύ περισσότερη RAM από όση χρειάζονταν: 2048 · 12288 · 3072 · 6144 MiB φτάνουν.", check: function (st) { var P = window.DCSIM.api.PEAK; return window.DCSIM.api.OLD.every(function (o) { return st.vms.some(function (v) { return v.svc === o.id && v.state === "running" && v.ram >= P[o.id]; }); }); } },
+            { t: "Σβήσε τους 4 παλιούς server, με όλες τις υπηρεσίες σε λειτουργία", hint: "🏭 Αίθουσα → ⏻ Σβήσε σε κάθε παλιό, ΑΦΟΥ τρέχει η VM του (αλλιώς η υπηρεσία πέφτει). Οι υπηρεσίες πρέπει να γράφουν «λειτουργεί».", check: function (st) { var a = window.DCSIM.api; return a.OLD.every(function (o) { return !a.machine(st, o.id).on && a.svc(st, o.id) === "up"; }); } }
+          ],
+          asks: [
+            { q: "Πόσα watt έκαιγαν μαζί οι 4 παλιοί server;", num: 780 },
+            { q: "Σε ποια θύρα (port) ανοίγει η κονσόλα web του Proxmox;", a: ["8006"] },
+            { q: "Πόσα € τον χρόνο γλιτώνει τώρα η Pixel Owl; (όταν σβήσουν όλοι οι παλιοί)", a: function (st) { var a = window.DCSIM.api; return a.OLD.every(function (o) { return !a.machine(st, o.id).on; }) ? [String(a.euros(st.w0) - a.euros(a.watts(st)))] : []; } }
+          ] },
+        { id: "e11net", type: "dc", preset: "intnet", tag: "Μέτριο", title: "🔌 Δύο VM, ένα κλειστό δίκτυο",
+          desc: "Ο έλεγχος ασφαλείας βρήκε ότι η βάση των παικτών (VM db) φαίνεται από το Internet! Φτιάξε ένα κλειστό δίκτυο (bridge χωρίς φυσική θύρα): η db θα μιλά ΜΟΝΟ με την ιστοσελίδα (VM web), και η web θα κρατά και το Internet. Ο κωδικός του root είναι owl.",
+          missions: [
+            { t: "Συνδέσου στην κονσόλα web (root / owl)", hint: "🌐 Browser: η διεύθυνση είναι ήδη γραμμένη. Γράψε τον κωδικό owl και Login.", check: function (st) { return !!st.flags.login; } },
+            { t: "Στον pve1: νέο Linux Bridge vmbr1 χωρίς φυσική θύρα, ενεργό", hint: "Αριστερά pve1 → Network → ➕ Create › Linux Bridge → Name vmbr1, Bridge ports ΚΕΝΟ → Create → Apply Configuration.", check: function (st) { var b = window.DCSIM.api.bridge(st, "pve1", "vmbr1"); return !!(b && !b.ports && b.applied); } },
+            { t: "Η web παίρνει δεύτερη κάρτα δικτύου στο vmbr1 (κρατά και την net0 για το Internet)", hint: "100 (web) → Hardware → ➕ Add › Network Device → Bridge: vmbr1 → Add.", check: function (st) { var v = window.DCSIM.api.vm(st, "web"); return v.nets.some(function (n) { return n.br === "vmbr1"; }) && v.nets.some(function (n) { return n.br === "vmbr0"; }); } },
+            { t: "Η db ΜΟΝΟ στο vmbr1: καμία κάρτα της στο vmbr0", hint: "101 (db) → Hardware → Network Device (net0) → Edit → Bridge: vmbr1.", check: function (st) { var v = window.DCSIM.api.vm(st, "db"); return v.nets.length > 0 && v.nets.every(function (n) { return n.br === "vmbr1"; }); } },
+            { t: "Διευθύνσεις στο κλειστό δίκτυο: web 10.10.10.1/24, db 10.10.10.2/24", hint: "Στο vmbr1 δεν υπάρχει DHCP. Σε κάθε VM: Cloud-Init → IP Config της κάρτας στο vmbr1 → Edit → Static → 10.10.10.1/24 (web) και 10.10.10.2/24 (db).", check: function (st) { var a = window.DCSIM.api; function has(n, ip) { return a.vm(st, n).nets.some(function (x) { return x.br === "vmbr1" && x.ip.split("/")[0] === ip; }); } return has("web", "10.10.10.1") && has("db", "10.10.10.2"); } },
+            { t: "Από την κονσόλα της web: ping στη db (10.10.10.2) με επιτυχία", hint: "100 (web) → >_ Console → γράψε ping 10.10.10.2 και Enter. 0% packet loss = μιλάνε!", check: function (st) { return (st.flags.pings || []).some(function (p) { return p.from === "web" && p.to === "10.10.10.2" && p.r === "ok"; }); } },
+            { t: "Από την κονσόλα της db: ping στο 8.8.8.8 που ΑΠΟΤΥΓΧΑΝΕΙ (η db δεν βλέπει το Internet)", hint: "101 (db) → >_ Console → ping 8.8.8.8. Το «Network is unreachable» εδώ είναι ΚΑΛΟ νέο.", check: function (st) { return (st.flags.pings || []).some(function (p) { return p.from === "db" && p.alone && p.r !== "ok" && !/^10\./.test(p.to); }); } }
+          ],
+          asks: [
+            { q: "Με ποια εντολή βλέπεις τις διευθύνσεις μιας VM μέσα από την κονσόλα της;", a: ["ip a", "ip addr", "ip address"] },
+            { q: "Πώς λέγεται μέσα στη VM web η δεύτερη κάρτα της (net1);", a: ["ens19"] },
+            { q: "Τι απάντησε το ping της db προς το 8.8.8.8;", a: [/unreachable|απροσιτ/] }
+          ] },
+        { id: "e11ha", type: "dc", preset: "ha", tag: "Δύσκολο", title: "🔥 Ο server έπεσε!",
+          desc: "Η Pixel Owl μεγάλωσε: cluster με δύο κόμβους (pve1, pve2) και κοινό δίσκο (NAS). Σήμερα: μια VM με χαλασμένο δίσκο, συντήρηση στον pve1 χωρίς να το καταλάβει κανείς, και μια δοκιμή «τι γίνεται αν κοπεί το ρεύμα». Ο κωδικός του root είναι owl.",
+          missions: [
+            { t: "Συνδέσου και δες το cluster (Datacenter → Summary)", hint: "🌐 Browser → owl → Login. Αριστερά, πάνω-πάνω: 🗄 Datacenter.", check: function (st) { return !!(st.flags.login && st.flags.dcSum); } },
+            { t: "Η VM shop δεν ξεκινά: επανέφερέ τη από το backup της χθεσινής νύχτας και ξεκίνα τη", hint: "Δες πρώτα το κόκκινο task κάτω (κλικ = log). Μετά 104 (shop) → Backup → ↺ Restore (11/01 23:00) → Yes → ▶ Start.", check: function (st) { var v = window.DCSIM.api.vm(st, "shop"); return (st.flags.restored || []).indexOf(104) >= 0 && v.state === "running"; } },
+            { t: "Συντήρηση στον pve1: μετακίνησε ΖΩΝΤΑΝΑ τις web, db και build στον pve2", hint: "Σε κάθε VM του pve1: ⇆ Migrate → Target: pve2 → Migrate. Μην τις σβήσεις: με τη VM σε λειτουργία, η μετακίνηση γίνεται «online».", check: function (st) { var a = window.DCSIM.api; return ["web", "db", "build"].every(function (n) { var v = a.vm(st, n); return v.node === "pve2" && v.live && v.state === "running"; }); } },
+            { t: "Κλείσε τον pve1, χωρίς να σταματήσει καμία VM", hint: "pve1 → ⏻ Shutdown (ή στην Αίθουσα). Η κονσόλα «χάνεται»; Ήσουν συνδεδεμένος στον pve1: άνοιξε https://192.168.1.11:8006 (ο pve2).", check: function (st) { var a = window.DCSIM.api; return st.flags.nodeOff_pve1 && !a.nodeOn(st, "pve1") && st.vms.every(function (v) { return v.state === "running"; }); } },
+            { t: "Ο τεχνικός άλλαξε τον ανεμιστήρα: άναψε ξανά τον pve1", hint: "🏭 Αίθουσα → SRV-PVE1 → ⏻ Άναψε.", check: function (st) { return st.flags.nodeBack_pve1 && window.DCSIM.api.nodeOn(st, "pve1"); } },
+            { t: "Βάλε τη web και τη db στο High Availability (HA)", hint: "Datacenter → HA → ➕ Add → 100 (web) → Add. Ξανά για το 101 (db).", check: function (st) { return st.ha.indexOf(100) >= 0 && st.ha.indexOf(101) >= 0; } },
+            { t: "Δοκιμή: βγάλε το καλώδιο ρεύματος του κόμβου όπου τρέχουν. Η web και η db πρέπει να ξεκινήσουν μόνες τους στον άλλο", hint: "🏭 Αίθουσα → SRV-PVE2 → 🔌 Βγάλε το καλώδιο. Μετά δες στην κονσόλα (του pve1!) πού τρέχουν.", check: function (st) { var m = st.flags.haMoved || []; return m.indexOf("web") >= 0 && m.indexOf("db") >= 0; } }
+          ],
+          asks: [
+            { q: "Πόσα ms «πάγωσε» η web στη ζωντανή μετακίνηση; (Tasks → το log του Migrate)", a: function (st) { var v = window.DCSIM.api.vm(st, "web"); return v && v.mdown ? [String(v.mdown), v.mdown + " ms", v.mdown + "ms"] : []; } },
+            { q: "Ποιες VM ΔΕΝ ξεκίνησαν μόνες τους μετά το κόψιμο του ρεύματος; (μία είναι αρκετή)", a: function (st) { return st.flags.haLost || []; } }
+          ] },
+        { id: "e11b", type: "quiz", tag: "Εύκολο", title: "Γιατί εικονικοποίηση; Και τι είναι το cloud;",
+          desc: "Μια εταιρεία δεν «παίζει» με VM: κερδίζει χρήματα και ησυχία. Αντιστοίχισε κάθε σενάριο με το όφελος ή το είδος cloud που περιγράφει.",
+          hint: "IaaS = νοικιάζεις VM (εσύ βάζεις ΛΣ). PaaS = νοικιάζεις έτοιμη πλατφόρμα για τον κώδικά σου. SaaS = χρησιμοποιείς έτοιμη εφαρμογή στον browser.",
+          opts: ["εξοικονόμηση υλικού", "απομόνωση", "ανάκαμψη", "δοκιμές", "IaaS", "PaaS", "SaaS"],
+          items: [
+            { q: "4 παλιοί server γίνονται 4 VM σε έναν: λιγότερο ρεύμα, λιγότερος χώρος", a: "εξοικονόμηση υλικού" },
+            { q: "Ένας ιός στη VM του site δεν φτάνει στη VM της βάσης", a: "απομόνωση" },
+            { q: "Ο δίσκος χάλασε: restore από backup και η VM ξαναδουλεύει σε 5 λεπτά", a: "ανάκαμψη" },
+            { q: "Δοκιμάζεις τη νέα έκδοση του Kastro σε κλώνο, πριν τη δουν οι παίκτες", a: "δοκιμές" },
+            { q: "Νοικιάζεις με την ώρα μια VM με 4 πυρήνες σε έναν πάροχο cloud", a: "IaaS" },
+            { q: "Ανεβάζεις μόνο τον κώδικα του site και ο πάροχος φροντίζει server και ΛΣ", a: "PaaS" },
+            { q: "Γράφεις στο Gmail ή στο Google Docs, χωρίς να εγκαταστήσεις τίποτα", a: "SaaS" }
+          ] }
+      ]
     }
   ];
 
@@ -4220,7 +4299,7 @@
     return best;
   }
   function firstOpen(l) { var i = l.ex.findIndex(function (x) { return !isDone(x); }); return i < 0 ? 0 : i; }
-  function typeLabel(e) { return e.type === "vm" ? "💻 προσομοίωση" : e.type === "game" ? "🎮 παιχνίδι" : e.type === "quiz" ? "❓ κουίζ" : e.type === "gantt" ? "📊 Gantt" : e.os === "linux" ? "🐧 bash" : "🪟 cmd"; }
+  function typeLabel(e) { return e.type === "dc" ? "🏭 προσομοίωση" : e.type === "vm" ? "💻 προσομοίωση" : e.type === "game" ? "🎮 παιχνίδι" : e.type === "quiz" ? "❓ κουίζ" : e.type === "gantt" ? "📊 Gantt" : e.os === "linux" ? "🐧 bash" : "🪟 cmd"; }
   function lname(l) { return l.label || "Εργαστήριο " + l.num; }   // label: π.χ. «Επανάληψη 3–4» αντί για «Εργαστήριο N»
   function lessonDone(l) { return l.ex.filter(isDone).length; }
 
@@ -4299,7 +4378,8 @@
     "5": ["Εργαστήριο 5", "files/markopoulo/sls-05-cmd.pdf"],
     "6": ["Εργαστήριο 6", "files/markopoulo/sls-06-windows-gui.pdf"], "7": ["Εργαστήριο 7", "files/markopoulo/sls-07-vlaves.pdf"],
     "8": ["Εργαστήριο 8", "files/markopoulo/sls-08-virtualbox-ubuntu.pdf"], "9": ["Εργαστήριο 9", "files/markopoulo/sls-09-ubuntu-gnome.pdf"],
-    "10": ["Εργαστήριο 10", "files/markopoulo/sls-10-dikaiomata-apt.pdf"]
+    "10": ["Εργαστήριο 10", "files/markopoulo/sls-10-dikaiomata-apt.pdf"],
+    "11": ["Εργαστήριο 11", "files/markopoulo/sls-11-eikonikopoiisi.pdf"]
   };
   var REFS = {
     e1a: ["1t", [6, 9]], e1b: ["1t", [7]], e1c: ["1p", [6]], e1d: ["1p", [10]], e1e: ["1p", [16]], e1f: ["1t", [10, 11]], e1g: ["1t", [13, 14]], e1h: ["1t", [8]],
@@ -4319,7 +4399,8 @@
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
     e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8snap: ["8", [9]], e8clone: ["8", [10]], e8win: ["8", [11]], e8faults: ["8", [12]],
     e9desk: ["9", [3, 4, 5, 6, 7]], e9disk: ["9", [8]], e9users: ["9", [9]], e9net: ["9", [10]], e9tidy: ["9", [11]], e9update: ["9", [12]], e9b: ["9", [5]],
-    e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]]
+    e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]],
+    e11a: ["11", [3, 12]], e11room: ["11", [4, 5]], e11net: ["11", [6, 7]], e11ha: ["11", [8, 9]], e11b: ["11", [4, 10, 13]]
   };
   function refHTML(e) {
     var r = REFS[e.id], d = r && DECKS[r[0]];
@@ -4335,9 +4416,10 @@
     L.ex = e;
     paintTask();
     var grid = L.el.querySelector(".py-grid");
-    if (grid) grid.classList.toggle("kg-wide", e.type === "game" || e.type === "vm");   // το παιχνίδι και η προσομοίωση πιάνουν όλο το πλάτος
+    if (grid) grid.classList.toggle("kg-wide", e.type === "game" || e.type === "vm" || e.type === "dc");   // το παιχνίδι και οι προσομοιώσεις πιάνουν όλο το πλάτος
     if (e.type === "game") gameView(box, e);
     else if (e.type === "vm") vmView(box, e);
+    else if (e.type === "dc") dcView(box, e);
     else if (e.type === "quiz") quizView(box, e);
     else if (e.type === "gantt") ganttView(box, e);
     else termView(box, e);
@@ -4348,6 +4430,19 @@
   function vmView(box, e) {
     if (!window.VMSIM) { box.innerHTML = '<div class="sticker sl-card">Η προσομοίωση δεν φόρτωσε. Ανανέωσε τη σελίδα (Ctrl + F5).</div>'; return; }
     window.VMSIM.view(box, e, {
+      done: isDone(e),
+      solved: function () { solved(e); },
+      askOk: function (i, v, st) { return askOk(e, st, i, v); },
+      answers: function () { return work(e).a || []; },
+      saveAnswers: function (a) { var w = work(e); w.a = a; work(e, w); }
+    });
+  }
+
+  // προσομοίωση «μηχανοστάσιο» με Proxmox VE (Εργαστήριο 11): όλη η λογική είναι στο dcsim.js
+  // άσκηση { type: "dc", preset: "p2v" | "intnet" | "ha", missions: [{ t, hint, check(st, api) }], asks: [...] }
+  function dcView(box, e) {
+    if (!window.DCSIM) { box.innerHTML = '<div class="sticker sl-card">Η προσομοίωση δεν φόρτωσε. Ανανέωσε τη σελίδα (Ctrl + F5).</div>'; return; }
+    window.DCSIM.view(box, e, {
       done: isDone(e),
       solved: function () { solved(e); },
       askOk: function (i, v, st) { return askOk(e, st, i, v); },
