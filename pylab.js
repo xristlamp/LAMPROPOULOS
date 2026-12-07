@@ -41,6 +41,15 @@
     "    print('\\n📊 δεν φτιάχτηκε γράφημα')",
     ""].join("\n");
   var NOLOOP = { re: /^(?![\s\S]*\b(for|while)\b)/, msg: "Χωρίς for / while: λύσ' το με αναδρομή!" };
+  // Μάθημα 11 (Pygame): βοηθοί για τα expect(g) των τεστ (g: δες PGSIM.view στο pgsim.js)
+  function near(a, b, tol) { tol = tol == null ? 12 : tol; return !!(a && b) && Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol && Math.abs(a[2] - b[2]) <= tol; }
+  function RGB(c) { return c ? "(" + c.slice(0, 3).join(", ") + ")" : "τίποτα"; }
+  function rectOf(g, n, col) { var o = g.find(n, null, col, 3); return o && o.r && o.k !== "blit" ? o.r : null; }
+  function want(g, col, r, name) {
+    var o = rectOf(g, -1, col);
+    if (!o) return "Λείπει το ορθογώνιο «" + name + "» με χρώμα " + RGB(col) + ".";
+    return o.join() !== r.join() ? "Το «" + name + "» θέλει (x, y, πλάτος, ύψος) = (" + r.join(", ") + "), είναι (" + o.join(", ") + ")." : null;
+  }
 
   // ======================= ΜΑΘΗΜΑΤΑ & ΑΣΚΗΣΕΙΣ =======================
   var LESSONS = [
@@ -1282,6 +1291,271 @@
                   { in: ["2/4", "1/2"], has: [/Άθροισμα: 1$/m, "Γινόμενο: 1/4", "Ίσα: True"] },
                   { in: ["3/-6", "1/2"], has: [/Άθροισμα: 0$/m, "Γινόμενο: -1/4", "Ίσα: False"] }] }
       ]
+    },
+    {
+      id: "m11", num: 11, title: "Pygame Ι: παράθυρο, game loop, σχεδίαση, συμβάντα", short: "Pygame Ι", date: "2026-12-14",
+      // ασκήσεις με pg: true τρέχουν στο pgsim (Pygame στον browser): ▶ ανοίγει παράθυρο, ✔ «παίζει» το παιχνίδι με
+      // πλήκτρα/κλικ ανά καρέ (keys, mouse, quitAt) και τα expect(g) ελέγχουν τι σχεδιάστηκε (βοηθοί: rectOf, want, near, RGB)
+      // σταδιακά: 1–8 εύκολες (ένα βήμα η καθεμία), 9–13 μέτριες, 14–15 δύσκολες (κλάσεις), 16 ο στόχος (Pong), 17 για το σπίτι
+      ex: [
+        { id: "m11_01", tag: "Ζέσταμα", title: "Το πρώτο παράθυρο", pg: true,
+          desc: "Άνοιξε παράθυρο 640 × 480 με τίτλο «Το πρώτο μου παιχνίδι». Ο βρόχος του παιχνιδιού τρέχει ώσπου να πατηθεί το ✕ (συμβάν pygame.QUIT). Σε κάθε καρέ βάφει το φόντο μαύρο και κάνει flip.",
+          ex: "Ένα μαύρο παράθυρο 640 × 480 με τίτλο «Το πρώτο μου παιχνίδι».\nΜε το ✕ πάνω δεξιά το παιχνίδι τελειώνει.",
+          starter: "import pygame\n\npygame.init()\n# 1. παράθυρο 640 x 480 και τίτλος\n\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        # 2. αν το event.type είναι pygame.QUIT, σταμάτα τον βρόχο\n        pass\n\n    screen.fill((0, 0, 0))\n    pygame.display.flip()\n\npygame.quit()\n",
+          hint: "screen = pygame.display.set_mode((640, 480)) και pygame.display.set_caption(\"Το πρώτο μου παιχνίδι\"). Μέσα στο for: if event.type == pygame.QUIT: running = False",
+          tests: [{ name: "άνοιγμα και ✕", frames: 20, quitAt: 10, 
+          expect: function (g) {
+          return [(g.size || []).join("x") !== "640x480" && "Το παράθυρο είναι " + (g.size || []).join(" × ") + ", όχι 640 × 480.",
+                  g.caption.trim() !== "Το πρώτο μου παιχνίδι" && "Ο τίτλος είναι «" + g.caption + "», όχι «Το πρώτο μου παιχνίδι»."]; } }] },
+        { id: "m11_02", tag: "Ζέσταμα", title: "Χρώματα RGB και 60 FPS", pg: true,
+          desc: "Βάψε το φόντο στο γαλάζιο του ουρανού, SKY = (135, 206, 235). Φτιάξε clock = pygame.time.Clock() πριν από τον βρόχο και γράψε clock.tick(60) στο τέλος του, ώστε το παιχνίδι να τρέχει με 60 καρέ το δευτερόλεπτο.",
+          ex: "Γαλάζιο παράθυρο. Πάνω δεξιά, στη μπάρα του παραθύρου, φαίνεται «60 FPS».",
+          starter: "import pygame\n\nSKY = (135, 206, 235)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Ουρανός\")\n# 1. ρολόι\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.fill((0, 0, 0))     # 2. γαλάζιο φόντο\n    pygame.display.flip()\n    # 3. 60 καρέ το δευτερόλεπτο\n\npygame.quit()\n",
+          hint: "screen.fill(SKY). Πριν από το while: clock = pygame.time.Clock(). Τελευταία γραμμή μέσα στο while: clock.tick(60)",
+          tests: [{ name: "φόντο και FPS", frames: 20, quitAt: 10, 
+          expect: function (g) {
+          var bg = g.px(5, 5);
+          return [!near(bg, [135, 206, 235], 3) && "Το φόντο είναι " + RGB(bg) + ", όχι (135, 206, 235).",
+                  !g.ticks && "Δεν βρήκα clock.tick(…) μέσα στον βρόχο.",
+                  g.ticks && g.fps !== 60 && "Το clock.tick δίνει " + g.fps + " καρέ το δευτερόλεπτο, όχι 60."]; } }],
+          need: [{ re: /\.tick\s*\(\s*60\s*\)/, msg: "Θέλει clock.tick(60) μέσα στον βρόχο." }] },
+        { id: "m11_03", tag: "Ζέσταμα", title: "Συντεταγμένες: το σπίτι", pg: true,
+          desc: "Πάνω στον ουρανό σχεδίασε με pygame.draw.rect: γρασίδι GREEN = (34, 139, 34) στο (0, 380) με μέγεθος 640 × 100, τοίχο RED = (200, 50, 50) στο (250, 250) με μέγεθος 140 × 130, και πόρτα BROWN = (120, 70, 30) στο (300, 320) με μέγεθος 40 × 60. Θυμήσου: το (0, 0) είναι πάνω αριστερά και το y μεγαλώνει προς τα κάτω.",
+          ex: "Γαλάζιος ουρανός, πράσινο γρασίδι στο κάτω μέρος, ένα κόκκινο σπίτι πάνω στο γρασίδι με καφέ πόρτα.",
+          starter: "import pygame\n\nSKY = (135, 206, 235)\nGREEN = (34, 139, 34)\nRED = (200, 50, 50)\nBROWN = (120, 70, 30)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\nclock = pygame.time.Clock()\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.fill(SKY)\n    # γρασίδι, τοίχος, πόρτα: pygame.draw.rect(screen, χρώμα, (x, y, πλάτος, ύψος))\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "pygame.draw.rect(screen, GREEN, (0, 380, 640, 100)), μετά RED (250, 250, 140, 130), και τελευταία η πόρτα BROWN (300, 320, 40, 60), ώστε να φαίνεται πάνω από τον τοίχο.",
+          tests: [{ name: "τα τρία ορθογώνια", frames: 6, quitAt: 3, 
+          expect: function (g) {
+          return [want(g, [34, 139, 34], [0, 380, 640, 100], "γρασίδι"), want(g, [200, 50, 50], [250, 250, 140, 130], "τοίχος"),
+                  want(g, [120, 70, 30], [300, 320, 40, 60], "πόρτα"),
+                  !near(g.px(320, 350), [120, 70, 30], 3) && "Η πόρτα δεν φαίνεται: σχεδίασέ τη μετά τον τοίχο."]; } }] },
+        { id: "m11_04", tag: "Άσκηση", title: "Ο χιονάνθρωπος", pg: true,
+          desc: "Νύχτα, NIGHT = (20, 24, 82), με χιόνι στο έδαφος: λευκό ορθογώνιο (0, 400, 640, 80). Ο χιονάνθρωπος είναι τρεις λευκοί κύκλοι με pygame.draw.circle: κέντρο (320, 340) και ακτίνα 60, κέντρο (320, 240) και ακτίνα 45, κέντρο (320, 170) και ακτίνα 30. Μάτια: δύο μαύροι κύκλοι ακτίνας 4 στα (310, 162) και (330, 162). Μύτη: πορτοκαλί ORANGE = (255, 140, 0) τρίγωνο με pygame.draw.polygon και κορυφές (320, 170), (350, 176), (320, 180).",
+          ex: "Σκούρο μπλε ουρανός, λευκό χιόνι κάτω, και ένας χιονάνθρωπος από τρεις μπάλες με μάτια και πορτοκαλί μύτη-καρότο.",
+          starter: "import pygame\n\nNIGHT = (20, 24, 82)\nWHITE = (255, 255, 255)\nBLACK = (0, 0, 0)\nORANGE = (255, 140, 0)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Χιονάνθρωπος\")\nclock = pygame.time.Clock()\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.fill(NIGHT)\n    pygame.draw.rect(screen, WHITE, (0, 400, 640, 80))\n    # τρεις κύκλοι: pygame.draw.circle(screen, χρώμα, (κέντρο_x, κέντρο_y), ακτίνα)\n\n    # μάτια\n\n    # μύτη: pygame.draw.polygon(screen, ORANGE, [(x1, y1), (x2, y2), (x3, y3)])\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "pygame.draw.circle(screen, WHITE, (320, 340), 60) και ανάλογα οι άλλες δύο. Τα μάτια με BLACK και ακτίνα 4. Η μύτη: pygame.draw.polygon(screen, ORANGE, [(320, 170), (350, 176), (320, 180)])",
+          tests: [{ name: "σώμα, μάτια, μύτη", frames: 6, quitAt: 3, 
+          expect: function (g) {
+          var c = g.all(-1, "circle", [255, 255, 255], 3), b = g.all(-1, "circle", [0, 0, 0], 3), msg = [];
+          [[320, 340, 60], [320, 240, 45], [320, 170, 30]].forEach(function (k) {
+            if (!c.some(function (o) { return o.p[0] === k[0] && o.p[1] === k[1] && o.rad === k[2]; })) msg.push("Λείπει λευκός κύκλος με κέντρο (" + k[0] + ", " + k[1] + ") και ακτίνα " + k[2] + ".");
+          });
+          [[310, 162], [330, 162]].forEach(function (k) {
+            if (!b.some(function (o) { return o.p[0] === k[0] && o.p[1] === k[1] && o.rad === 4; })) msg.push("Λείπει μάτι: μαύρος κύκλος στο (" + k[0] + ", " + k[1] + ") με ακτίνα 4.");
+          });
+          var n = g.find(-1, "poly", [255, 140, 0], 3);
+          if (!n) msg.push("Λείπει η πορτοκαλί μύτη (pygame.draw.polygon).");
+          else if (n.pts.join() !== "320,170,350,176,320,180") msg.push("Η μύτη θέλει κορυφές (320, 170), (350, 176), (320, 180).");
+          return msg; } }] },
+        { id: "m11_05", tag: "Άσκηση", title: "Η ελληνική σημαία", pg: true,
+          desc: "Παράθυρο 405 × 270, όσο η σημαία. Με for i in range(9) σχεδίασε 9 οριζόντιες λωρίδες ύψους 30: η λωρίδα i ξεκινά στο y = i * 30, και είναι μπλε BLUE = (13, 94, 175) όταν το i είναι ζυγό, λευκή όταν είναι μονό. Μετά, πάνω αριστερά, μπλε τετράγωνο 150 × 150 και ο λευκός σταυρός: οριζόντια λωρίδα (0, 60, 150, 30) και κάθετη (60, 0, 30, 150).",
+          ex: "Η ελληνική σημαία σε όλο το παράθυρο: 9 λωρίδες μπλε-λευκό και ο σταυρός πάνω αριστερά.",
+          starter: "import pygame\n\nBLUE = (13, 94, 175)\nWHITE = (255, 255, 255)\n\npygame.init()\nscreen = pygame.display.set_mode((405, 270))\npygame.display.set_caption(\"Σημαία\")\nclock = pygame.time.Clock()\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # 9 λωρίδες με for\n\n    # μπλε τετράγωνο και λευκός σταυρός\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "for i in range(9): if i % 2 == 0: color = BLUE, else: color = WHITE, και pygame.draw.rect(screen, color, (0, i * 30, 405, 30)). Μετά το for: pygame.draw.rect(screen, BLUE, (0, 0, 150, 150)) και οι δύο λευκές λωρίδες του σταυρού.",
+          tests: [{ name: "λωρίδες και σταυρός", frames: 6, quitAt: 3, 
+          expect: function (g) {
+          var B = [13, 94, 175], W = [255, 255, 255], msg = [];
+          if ((g.size || []).join("x") !== "405x270") return ["Το παράθυρο θέλει μέγεθος 405 × 270."];
+          for (var i = 0; i < 9; i++) {
+            var p = g.px(300, i * 30 + 15), w = i % 2 ? W : B;
+            if (!near(p, w, 3)) { msg.push("Η λωρίδα " + i + " (y = " + i * 30 + ") θέλει " + (i % 2 ? "λευκό" : "μπλε") + " χρώμα, βρήκα " + RGB(p) + "."); break; }
+          }
+          [[20, 20, B, "μπλε"], [130, 130, B, "μπλε"], [130, 20, B, "μπλε"], [75, 20, W, "λευκό (κάθετη λωρίδα)"], [20, 75, W, "λευκό (οριζόντια λωρίδα)"], [75, 75, W, "λευκό (κέντρο του σταυρού)"], [75, 140, W, "λευκό (κάθετη λωρίδα)"]].forEach(function (k) {
+            if (!near(g.px(k[0], k[1]), k[2], 3)) msg.push("Στο σημείο (" + k[0] + ", " + k[1] + ") του τετραγώνου περίμενα " + k[3] + ".");
+          });
+          return msg.slice(0, 3); } }],
+          need: [{ re: /for\s+\w+\s+in\s+range\s*\(/, msg: "Οι 9 λωρίδες θέλουν for i in range(9)." }] },
+        { id: "m11_06", tag: "Άσκηση", title: "Το τετράγωνο που τρέχει", pg: true,
+          desc: "Κόκκινο τετράγωνο 50 × 50, RED = (255, 0, 0), στο y = 215, ξεκινά από x = 0. Σε κάθε καρέ πρώτα x = x + 4 και μετά σχεδίαση. Όταν βγει από δεξιά (x > 640), ξαναμπαίνει από αριστερά: x = -50. Φόντο μαύρο, 60 FPS.",
+          ex: "Ένα κόκκινο τετράγωνο διασχίζει το παράθυρο από αριστερά προς τα δεξιά, ξανά και ξανά.",
+          starter: "import pygame\n\nRED = (255, 0, 0)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\nclock = pygame.time.Clock()\n\nx = 0\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # ενημέρωση: κίνηση και «αναδίπλωση»\n\n    # σχεδίαση\n    screen.fill((0, 0, 0))\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Ενημέρωση: x = x + 4 και if x > 640: x = -50. Σχεδίαση: pygame.draw.rect(screen, RED, (x, 215, 50, 50))",
+          tests: [{ name: "κίνηση 4 px ανά καρέ", frames: 200, quitAt: 190, 
+          expect: function (g) {
+          var a = rectOf(g, 10, [255, 0, 0]), b = rectOf(g, 20, [255, 0, 0]);
+          if (!a || !b) return ["Δεν βρήκα το κόκκινο τετράγωνο (255, 0, 0)."];
+          var msg = [a[1] !== 215 && "Το τετράγωνο θέλει y = 215, είναι στο " + a[1] + ".", a[2] !== 50 && "Το τετράγωνο θέλει μέγεθος 50 × 50.",
+                     b[0] - a[0] !== 40 && "Σε 10 καρέ περίμενα να πάει 40 px δεξιά (4 ανά καρέ), πήγε " + (b[0] - a[0]) + "."];
+          var wrapped = false, far = false;
+          for (var n = 1; n <= g.frames; n++) { var r = rectOf(g, n, [255, 0, 0]); if (r && r[0] > 600) far = true; if (far && r && r[0] < 0) wrapped = true; }
+          if (!wrapped) msg.push("Όταν το x ξεπερνά το 640, θέλει x = -50, για να ξαναμπεί από αριστερά.");
+          if (g.fps !== 60) msg.push("Θέλει clock.tick(60).");
+          return msg; } }] },
+        { id: "m11_07", tag: "Άσκηση", title: "Η μπάλα που αναπηδά", pg: true,
+          desc: "Κίτρινη μπάλα YELLOW = (255, 220, 0) με ακτίνα 20, κέντρο αρχικά (100, 100), ταχύτητα dx = 5 και dy = 4. Σε κάθε καρέ: x += dx, y += dy. Αν η μπάλα βγαίνει αριστερά ή δεξιά (x - 20 < 0 ή x + 20 > 640), dx = -dx. Αν βγαίνει πάνω ή κάτω (y - 20 < 0 ή y + 20 > 480), dy = -dy.",
+          ex: "Μια κίτρινη μπάλα κινείται διαγώνια και αναπηδά σε όλα τα τοιχώματα του παραθύρου, χωρίς να βγαίνει ποτέ έξω.",
+          starter: "import pygame\n\nYELLOW = (255, 220, 0)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Μπάλα\")\nclock = pygame.time.Clock()\n\nx, y = 100, 100\ndx, dy = 5, 4\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # κίνηση\n\n    # αναπήδηση στα τοιχώματα\n\n    screen.fill((0, 0, 0))\n    pygame.draw.circle(screen, YELLOW, (x, y), 20)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "x += dx και y += dy. Μετά: if x - 20 < 0 or x + 20 > 640: dx = -dx, και το ίδιο για το y με το 480.",
+          tests: [{ name: "300 καρέ αναπήδησης", frames: 300, 
+          expect: function (g) {
+          var xs = 0, ys = 0, px = null, py = null, sx = 0, sy = 0, out = null;
+          for (var n = 1; n <= g.frames; n++) {
+            var c = g.find(n, "circle", [255, 220, 0], 3);
+            if (!c) return ["Δεν βρήκα την κίτρινη μπάλα στο καρέ " + n + "."];
+            var x = c.p[0], y = c.p[1];
+            if (!out && (x < 15 || x > 625 || y < 15 || y > 465)) out = "Η μπάλα βγήκε έξω από το παράθυρο (κέντρο " + x + ", " + y + ").";
+            if (px != null) { var ddx = Math.sign(x - px), ddy = Math.sign(y - py); if (sx && ddx && ddx !== sx) xs++; if (sy && ddy && ddy !== sy) ys++; if (ddx) sx = ddx; if (ddy) sy = ddy; }
+            px = x; py = y;
+          }
+          var a = g.find(1, "circle", [255, 220, 0], 3), b = g.find(2, "circle", [255, 220, 0], 3);
+          return [out, b && (b.p[0] - a.p[0] !== 5 || b.p[1] - a.p[1] !== 4) && "Η μπάλα θέλει ταχύτητα dx = 5, dy = 4 στην αρχή.",
+                  !xs && "Η μπάλα δεν αναπήδησε ποτέ αριστερά-δεξιά (dx = -dx).", !ys && "Η μπάλα δεν αναπήδησε ποτέ πάνω-κάτω (dy = -dy)."]; } }] },
+        { id: "m11_08", tag: "Άσκηση", title: "Αλλάζω χρώμα με το Space", pg: true,
+          desc: "Η λίστα COLORS έχει τέσσερα χρώματα φόντου. Ξεκινάς από το COLORS[0]. Κάθε φορά που πατιέται το Space (συμβάν KEYDOWN με event.key == pygame.K_SPACE) πας στο επόμενο, και μετά το τελευταίο ξανά στο πρώτο. Αν κρατάς το Space πατημένο, το χρώμα αλλάζει μόνο μία φορά.",
+          ex: "Λευκό φόντο. Με κάθε πάτημα του Space: κόκκινο → πράσινο → μπλε → ξανά λευκό.",
+          starter: "import pygame\n\nCOLORS = [(255, 255, 255), (255, 80, 80), (80, 200, 120), (80, 120, 255)]\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Πάτα Space\")\nclock = pygame.time.Clock()\n\nindex = 0\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # KEYDOWN με K_SPACE: επόμενο χρώμα\n\n    screen.fill(COLORS[index])\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Μέσα στο for: elif event.type == pygame.KEYDOWN: και μέσα if event.key == pygame.K_SPACE: index = (index + 1) % len(COLORS)",
+          tests: [{ name: "τέσσερα πατήματα", frames: 60, keys: [[10, "tap", "SPACE"], [20, "tap", "SPACE"], [30, "tap", "SPACE"], [40, "tap", "SPACE"]], 
+          expect: function (g) {
+          var C = [[255, 255, 255], [255, 80, 80], [80, 200, 120], [80, 120, 255], [255, 255, 255]], N = ["λευκό", "κόκκινο", "πράσινο", "μπλε", "ξανά λευκό"];
+          for (var i = 0; i < 5; i++) { var b = g.bg(5 + i * 10); if (!near(b, C[i], 3)) return ["Μετά από " + i + " πατήματα του Space περίμενα " + N[i] + " φόντο, βρήκα " + RGB(b) + "."]; }
+          return []; } },
+                  { name: "κρατάω το Space πατημένο", frames: 60, keys: [[10, "down", "SPACE"], [50, "up", "SPACE"]], 
+          expect: function (g) {
+          var b = g.bg(45);
+          return [near(b, [255, 255, 255], 3) && "Το Space πατήθηκε αλλά το χρώμα δεν άλλαξε.",
+                  !near(b, [255, 80, 80], 3) && !near(b, [255, 255, 255], 3) && "Κράτησα το Space πατημένο και το χρώμα άλλαξε πολλές φορές. Θέλει συμβάν KEYDOWN, όχι key.get_pressed()."]; } }],
+          need: [{ re: /KEYDOWN/, msg: "Θέλει συμβάν pygame.KEYDOWN." }] },
+        { id: "m11_09", tag: "Μέτριο", title: "Κίνηση με τα βελάκια", pg: true,
+          desc: "Το μπλε τετράγωνο player = pygame.Rect(300, 220, 40, 40) κινείται με τα τέσσερα βελάκια, 5 px ανά καρέ, όσο τα κρατάς πατημένα (pygame.key.get_pressed()). Δεν βγαίνει ποτέ από το παράθυρο: μετά την κίνηση γράψε player.clamp_ip(screen.get_rect()).",
+          ex: "Ένα μπλε τετράγωνο που το οδηγείς με τα βελάκια. Στις άκρες σταματά.",
+          starter: "import pygame\n\nBLUE = (0, 120, 255)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Βελάκια\")\nclock = pygame.time.Clock()\n\nplayer = pygame.Rect(300, 220, 40, 40)\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    keys = pygame.key.get_pressed()\n    # 4 if: K_LEFT, K_RIGHT, K_UP, K_DOWN\n\n    # μέσα στο παράθυρο\n\n    screen.fill((0, 0, 0))\n    pygame.draw.rect(screen, BLUE, player)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "if keys[pygame.K_LEFT]: player.x -= 5, και ανάλογα τα άλλα τρία (K_UP: player.y -= 5). Τέσσερα ξεχωριστά if, όχι elif, για να κινείται και διαγώνια.",
+          tests: [{ name: "δεξιά για 20 καρέ", frames: 40, keys: [[5, "down", "RIGHT"], [25, "up", "RIGHT"]], 
+          expect: function (g) {
+          var a = rectOf(g, 3, [0, 120, 255]), b = rectOf(g, 35, [0, 120, 255]);
+          if (!a || !b) return ["Δεν βρήκα το μπλε τετράγωνο (0, 120, 255)."];
+          var d = b[0] - a[0];
+          return [(d < 90 || d > 110) && "Κράτησα το → για 20 καρέ: περίμενα περίπου 100 px δεξιά (5 ανά καρέ), πήγε " + d + ".",
+                  b[1] !== a[1] && "Με το → άλλαξε και το y."]; } },
+                  { name: "πάνω-αριστερά ως την άκρη", frames: 150, keys: [[5, "down", "LEFT"], [5, "down", "UP"], [140, "up", "LEFT"], [140, "up", "UP"]], 
+          expect: function (g) {
+          var b = rectOf(g, -1, [0, 120, 255]);
+          if (!b) return ["Δεν βρήκα το μπλε τετράγωνο."];
+          return [(b[0] !== 0 || b[1] !== 0) && "Κράτησα ← και ↑ πολλή ώρα: περίμενα να σταματήσει στη γωνία (0, 0), είναι στο (" + b[0] + ", " + b[1] + "). Θέλει player.clamp_ip(screen.get_rect())."]; } },
+                  { name: "κάτω-δεξιά ως την άκρη", frames: 150, keys: [[5, "down", "RIGHT"], [5, "down", "DOWN"]], 
+          expect: function (g) {
+          var b = rectOf(g, -1, [0, 120, 255]);
+          if (!b) return ["Δεν βρήκα το μπλε τετράγωνο."];
+          return [(b[0] !== 600 || b[1] !== 440) && "Κράτησα → και ↓ πολλή ώρα: περίμενα να σταματήσει στο (600, 440), είναι στο (" + b[0] + ", " + b[1] + ")."]; } }],
+          need: [{ re: /get_pressed\s*\(/, msg: "Θέλει pygame.key.get_pressed()." }] },
+        { id: "m11_10", tag: "Μέτριο", title: "Ζωγραφίζω με το ποντίκι", pg: true,
+          desc: "Κάθε αριστερό κλικ (MOUSEBUTTONDOWN με event.button == 1) προσθέτει το event.pos στη λίστα dots. Σε κάθε καρέ σχεδίασε όλες τις τελείες: ροζ κύκλοι PINK = (255, 105, 180) με ακτίνα 10. Το δεξί κλικ (event.button == 3) αδειάζει τη λίστα.",
+          ex: "Όπου κάνεις κλικ εμφανίζεται μια ροζ τελεία και μένει εκεί. Με δεξί κλικ σβήνουν όλες.",
+          starter: "import pygame\n\nPINK = (255, 105, 180)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Ζωγραφική\")\nclock = pygame.time.Clock()\n\ndots = []\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # MOUSEBUTTONDOWN: αριστερό → append, δεξί → άδειασμα\n\n    screen.fill((255, 255, 255))\n    # μία τελεία για κάθε θέση της λίστας\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "elif event.type == pygame.MOUSEBUTTONDOWN: και μέσα if event.button == 1: dots.append(event.pos), elif event.button == 3: dots.clear(). Σχεδίαση: for pos in dots: pygame.draw.circle(screen, PINK, pos, 10)",
+          tests: [{ name: "τρία κλικ και δεξί κλικ", frames: 40, mouse: [[5, "click", 100, 100], [10, "click", 200, 150], [15, "click", 300, 300], [30, "click", 50, 50, 3]], 
+          expect: function (g) {
+          var a = g.all(20, "circle", [255, 105, 180], 3), b = g.all(35, "circle", [255, 105, 180], 3);
+          var ok = [[100, 100], [200, 150], [300, 300]].every(function (p) { return a.some(function (o) { return o.p[0] === p[0] && o.p[1] === p[1] && o.rad === 10; }); });
+          return [!ok && "Μετά από κλικ στα (100, 100), (200, 150), (300, 300) περίμενα τρεις ροζ τελείες ακτίνας 10 εκεί, βρήκα " + a.length + ".",
+                  b.length && "Μετά το δεξί κλικ οι τελείες έπρεπε να σβήσουν (dots.clear())."]; } }],
+          need: [{ re: /MOUSEBUTTONDOWN/, msg: "Θέλει συμβάν pygame.MOUSEBUTTONDOWN." }] },
+        { id: "m11_11", tag: "Μέτριο", title: "Μετρητής κλικ με κείμενο", pg: true,
+          desc: "Φτιάξε μία φορά, πριν από τον βρόχο, τη γραμματοσειρά font = pygame.font.SysFont(None, 48). Μέτρα τα αριστερά κλικ στη μεταβλητή clicks. Σε κάθε καρέ δείξε το κείμενο «Κλικ: N» σε λευκό: text = font.render(…) και screen.blit(text, (20, 20)).",
+          ex: "Πάνω αριστερά γράφει «Κλικ: 0». Με κάθε κλικ ο αριθμός ανεβαίνει κατά 1.",
+          starter: "import pygame\n\nWHITE = (255, 255, 255)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Κλικ\")\nclock = pygame.time.Clock()\n# γραμματοσειρά\n\nclicks = 0\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # αριστερό κλικ: clicks + 1\n\n    screen.fill((40, 40, 60))\n    # κείμενο: font.render(f\"Κλικ: {clicks}\", True, WHITE) και blit στο (20, 20)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Πριν από το while: font = pygame.font.SysFont(None, 48). Στο for: elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1: clicks += 1. Σχεδίαση: text = font.render(f\"Κλικ: {clicks}\", True, WHITE) και screen.blit(text, (20, 20))",
+          tests: [{ name: "0, μετά 3 κλικ", frames: 40, mouse: [[10, "click", 300, 200], [15, "click", 100, 400], [20, "click", 500, 50]], 
+          expect: function (g) {
+          var a = g.texts(5), b = g.texts(30), op = g.find(30, "blit");
+          return [a.indexOf("Κλικ: 0") < 0 && "Στην αρχή περίμενα το κείμενο «Κλικ: 0», βρήκα " + (a.length ? "«" + a.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  b.indexOf("Κλικ: 3") < 0 && "Μετά από 3 κλικ περίμενα «Κλικ: 3», βρήκα " + (b.length ? "«" + b.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  op && (op.r[0] !== 20 || op.r[1] !== 20) && "Το κείμενο θέλει blit στη θέση (20, 20)."]; } }],
+          need: [{ re: /font\.render\s*\(/, msg: "Το κείμενο φτιάχνεται με font.render(…)." }] },
+        { id: "m11_12", tag: "Μέτριο", title: "Το κουμπί", pg: true,
+          desc: "Το κουμπί είναι button = pygame.Rect(220, 200, 200, 80). Είναι πράσινο GREEN = (50, 180, 90), και ανοιχτό πράσινο LIGHT = (90, 220, 130) όσο το ποντίκι είναι από πάνω του (button.collidepoint(pygame.mouse.get_pos())). Κάθε κλικ μέσα στο κουμπί (button.collidepoint(event.pos)) ανεβάζει τον μετρητή presses. Τα κλικ έξω δεν μετράνε. Δείξε «Πατήματα: N» στο (20, 20).",
+          ex: "Ένα πράσινο κουμπί στη μέση που φωτίζεται όταν περνά το ποντίκι από πάνω. Πάνω αριστερά μετρά τα πατήματα.",
+          starter: "import pygame\n\nGREEN = (50, 180, 90)\nLIGHT = (90, 220, 130)\nWHITE = (255, 255, 255)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Κουμπί\")\nclock = pygame.time.Clock()\nfont = pygame.font.SysFont(None, 40)\n\nbutton = pygame.Rect(220, 200, 200, 80)\npresses = 0\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # κλικ μέσα στο κουμπί: presses + 1\n\n    screen.fill((30, 30, 50))\n    # χρώμα ανάλογα με το πού είναι το ποντίκι\n\n    text = font.render(f\"Πατήματα: {presses}\", True, WHITE)\n    screen.blit(text, (20, 20))\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στο for: elif event.type == pygame.MOUSEBUTTONDOWN and button.collidepoint(event.pos): presses += 1. Σχεδίαση: if button.collidepoint(pygame.mouse.get_pos()): color = LIGHT, else: color = GREEN, και pygame.draw.rect(screen, color, button)",
+          tests: [{ name: "2 κλικ μέσα, 1 έξω", frames: 40, mouse: [[5, "click", 300, 240], [10, "click", 20, 400], [15, "click", 410, 210]], 
+          expect: function (g) {
+          var t = g.texts(-1);
+          return [t.indexOf("Πατήματα: 2") < 0 && "Έκανα 2 κλικ μέσα στο κουμπί και 1 έξω: περίμενα «Πατήματα: 2», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + "."]; } },
+                  { name: "το ποντίκι από πάνω", frames: 30, mouse: [[5, "move", 300, 240], [15, "move", 10, 10]], 
+          expect: function (g) {
+          var a = rectOf(g, 10, [90, 220, 130]), b = rectOf(g, 25, [50, 180, 90]);
+          return [!a && "Με το ποντίκι πάνω στο κουμπί περίμενα ανοιχτό πράσινο (90, 220, 130).",
+                  a && a.join() !== "220,200,200,80" && "Το κουμπί θέλει θέση και μέγεθος (220, 200, 200, 80).",
+                  !b && "Όταν το ποντίκι φύγει, το κουμπί ξαναγίνεται πράσινο (50, 180, 90)."]; } }],
+          need: [{ re: /collidepoint\s*\(/, msg: "Θέλει button.collidepoint(…)." }] },
+        { id: "m11_13", tag: "Μέτριο", title: "Μάζεψε τα νομίσματα", pg: true,
+          desc: "Ο παίκτης player = pygame.Rect(50, 220, 40, 40) κινείται με τα βελάκια (5 px). Το νόμισμα είναι κίτρινο ορθογώνιο 20 × 20, YELLOW = (255, 215, 0), με την πάνω αριστερή γωνία στο SPOTS[0]. Όταν player.colliderect(coin): score += 1 και το νόμισμα πάει στο επόμενο σημείο, SPOTS[score % len(SPOTS)]. Δείξε «Σκορ: N» στο (10, 10).",
+          ex: "Ένα γαλάζιο τετράγωνο κυνηγά ένα κίτρινο νόμισμα. Κάθε φορά που το ακουμπά, το σκορ ανεβαίνει και το νόμισμα πηγαίνει αλλού.",
+          starter: "import pygame\n\nCYAN = (0, 200, 255)\nYELLOW = (255, 215, 0)\nWHITE = (255, 255, 255)\nSPOTS = [(300, 230), (500, 100), (100, 400), (560, 420)]\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Νομίσματα\")\nclock = pygame.time.Clock()\nfont = pygame.font.SysFont(None, 36)\n\nplayer = pygame.Rect(50, 220, 40, 40)\ncoin = pygame.Rect(SPOTS[0], (20, 20))\nscore = 0\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    keys = pygame.key.get_pressed()\n    if keys[pygame.K_LEFT]:\n        player.x -= 5\n    if keys[pygame.K_RIGHT]:\n        player.x += 5\n    if keys[pygame.K_UP]:\n        player.y -= 5\n    if keys[pygame.K_DOWN]:\n        player.y += 5\n    player.clamp_ip(screen.get_rect())\n    # σύγκρουση με το νόμισμα\n\n    screen.fill((20, 20, 40))\n    pygame.draw.rect(screen, CYAN, player)\n    pygame.draw.rect(screen, YELLOW, coin)\n    # σκορ\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "if player.colliderect(coin): score += 1 και coin.topleft = SPOTS[score % len(SPOTS)]. Σκορ: text = font.render(f\"Σκορ: {score}\", True, WHITE) και screen.blit(text, (10, 10))",
+          tests: [{ name: "χωρίς πλήκτρα", frames: 20, 
+          expect: function (g) {
+          var t = g.texts(-1), c = rectOf(g, -1, [255, 215, 0]);
+          return [t.indexOf("Σκορ: 0") < 0 && "Στην αρχή περίμενα «Σκορ: 0», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  (!c || c.join() !== "300,230,20,20") && "Στην αρχή το νόμισμα θέλει θέση και μέγεθος (300, 230, 20, 20)."]; } },
+                  { name: "δεξιά πάνω στο νόμισμα", frames: 90, keys: [[3, "down", "RIGHT"], [70, "up", "RIGHT"]], 
+          expect: function (g) {
+          var t = g.texts(-1), c = rectOf(g, -1, [255, 215, 0]);
+          return [t.indexOf("Σκορ: 1") < 0 && "Ο παίκτης πέρασε πάνω από το νόμισμα: περίμενα «Σκορ: 1», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  (!c || c[0] !== 500 || c[1] !== 100) && "Μετά το πρώτο νόμισμα, το επόμενο θέλει θέση SPOTS[1] = (500, 100)."]; } }],
+          need: [{ re: /colliderect\s*\(/, msg: "Θέλει player.colliderect(coin)." }] },
+        { id: "m11_14", tag: "Δύσκολο", title: "Ο παίκτης ως κλάση", pg: true,
+          desc: "Γράψε την κλάση Player. Ο __init__(self, x, y) φτιάχνει self.rect = pygame.Rect(x, y, 40, 40), self.speed = 5 και self.color = (0, 200, 255). Η update(self, keys) κινεί το rect με τα βελάκια κατά speed και το κρατά μέσα στο παράθυρο 640 × 480. Η draw(self, surface) σχεδιάζει το rect. Ο βρόχος καλεί player.update(pygame.key.get_pressed()) και player.draw(screen).",
+          ex: "Όπως στην άσκηση 9, αλλά ο κώδικας του παίκτη είναι μέσα στην κλάση Player. Ο βρόχος έχει μόνο δύο γραμμές για τον παίκτη.",
+          starter: "import pygame\n\n\nclass Player:\n    def __init__(self, x, y):\n        pass\n\n    def update(self, keys):\n        pass\n\n    def draw(self, surface):\n        pass\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Player\")\nclock = pygame.time.Clock()\n\nplayer = Player(300, 220)\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    player.update(pygame.key.get_pressed())\n\n    screen.fill((0, 0, 0))\n    player.draw(screen)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στην update: if keys[pygame.K_LEFT]: self.rect.x -= self.speed (και τα άλλα τρία), μετά self.rect.clamp_ip(pygame.Rect(0, 0, 640, 480)). Στη draw: pygame.draw.rect(surface, self.color, self.rect)",
+          tests: [{ name: "κίνηση στο παιχνίδι", frames: 40, keys: [[5, "down", "DOWN"], [25, "up", "DOWN"]], 
+          expect: function (g) {
+          var a = rectOf(g, 3, [0, 200, 255]), b = rectOf(g, 35, [0, 200, 255]);
+          if (!a || !b) return ["Δεν βρήκα τον παίκτη: η draw θέλει pygame.draw.rect(surface, self.color, self.rect)."];
+          var d = b[1] - a[1];
+          return [a.join() !== "300,220,40,40" && "Ο Player(300, 220) θέλει rect (300, 220, 40, 40).",
+                  (d < 90 || d > 110) && "Κράτησα το ↓ για 20 καρέ: περίμενα περίπου 100 px κάτω, πήγε " + d + "."]; } },
+                  { name: "η κλάση μόνη της", frames: 5, quitAt: 2, has: ["🔎 0 10 (105, 105) 5 (0, 200, 255) (600, 440)"], post: "class _Keys(dict):\n    def __missing__(self, k):\n        return False\n_a = Player(2, 10)\n_a.update(_Keys({pygame.K_LEFT: True}))\n_b = Player(100, 100)\n_b.update(_Keys({pygame.K_RIGHT: True, pygame.K_DOWN: True}))\n_c = Player(598, 438)\n_c.update(_Keys({pygame.K_RIGHT: True, pygame.K_DOWN: True}))\nprint('🔎', _a.rect.x, _a.rect.y, _b.rect.topleft, _b.speed, tuple(_c.color), _c.rect.topleft)\n" }],
+          need: [{ re: /class\s+Player/, msg: "Θέλει κλάση Player." }] },
+        { id: "m11_15", tag: "Δύσκολο", title: "Πολλές μπάλες", pg: true,
+          desc: "Η κλάση Ball(x, y, dx, dy, color) έχει radius = 15. Η update() πρώτα κινεί (x += dx, y += dy) και μετά ελέγχει: αν x - radius < 0 ή x + radius > 640, dx = -dx · αν y - radius < 0 ή y + radius > 480, dy = -dy. Η draw(surface) σχεδιάζει κύκλο. Ξεκίνα με τις τρεις μπάλες της λίστας balls, και με κάθε κλικ πρόσθεσε μια λευκή Ball(x, y, 3, -3, (255, 255, 255)) στη θέση του κλικ.",
+          ex: "Τρεις χρωματιστές μπάλες αναπηδούν στα τοιχώματα. Με κάθε κλικ εμφανίζεται μια νέα λευκή μπάλα.",
+          starter: "import pygame\n\n\nclass Ball:\n    def __init__(self, x, y, dx, dy, color):\n        pass\n\n    def update(self):\n        pass\n\n    def draw(self, surface):\n        pass\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Μπάλες\")\nclock = pygame.time.Clock()\n\nballs = [Ball(100, 100, 4, 3, (255, 80, 80)),\n         Ball(300, 200, -5, 2, (80, 220, 120)),\n         Ball(500, 50, 3, -4, (80, 140, 255))]\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # κλικ: νέα λευκή μπάλα\n\n    screen.fill((0, 0, 0))\n    for ball in balls:\n        ball.update()\n        ball.draw(screen)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στον __init__: self.x = x … self.color = color και self.radius = 15. Στη draw: pygame.draw.circle(surface, self.color, (self.x, self.y), self.radius). Στο for: elif event.type == pygame.MOUSEBUTTONDOWN: x, y = event.pos και balls.append(Ball(x, y, 3, -3, (255, 255, 255)))",
+          tests: [{ name: "τρεις μπάλες και δύο κλικ", frames: 40, mouse: [[10, "click", 320, 240], [20, "click", 100, 400]], 
+          expect: function (g) {
+          var a = g.all(5, "circle"), b = g.all(30, "circle"), w = g.all(30, "circle", [255, 255, 255], 3);
+          return [a.length !== 3 && "Στην αρχή περίμενα 3 μπάλες, βρήκα " + a.length + ".",
+                  (b.length !== 5 || w.length !== 2) && "Μετά από 2 κλικ περίμενα 5 μπάλες, από τις οποίες 2 λευκές. Βρήκα " + b.length + " (λευκές " + w.length + ").",
+                  a.some(function (o) { return o.rad !== 15; }) && "Οι μπάλες θέλουν ακτίνα 15."]; } },
+                  { name: "η κλάση μόνη της", frames: 5, quitAt: 2, has: ["🔎 625 -5 | 17 3 | 100 100 15"], post: "_a = Ball(620, 100, 5, 0, (1, 2, 3))\n_a.update(); _a.update(); _a.update()\n_b = Ball(20, 17, 0, -3, (1, 2, 3))\n_b.update(); _b.update()\n_c = Ball(100, 100, 0, 0, (1, 2, 3))\nprint('🔎', _a.x, _a.dx, '|', _b.y, _b.dy, '|', _c.x, _c.y, _c.radius)\n" }],
+          need: [{ re: /class\s+Ball/, msg: "Θέλει κλάση Ball." }] },
+        { id: "m11_16", tag: "Ο στόχος", title: "Pong για έναν", pg: true,
+          desc: "Η ρακέτα paddle = pygame.Rect(270, 450, 100, 15) είναι λευκή και κινείται με ← → κατά 7 px, μέσα στο παράθυρο. Η κίτρινη μπάλα (255, 220, 0) έχει ακτίνα 10, ξεκινά από (320, 100) με dx = 4, dy = 4, και αναπηδά αριστερά, δεξιά και πάνω. Το ορθογώνιό της είναι pygame.Rect(x - 10, y - 10, 20, 20): αν πέφτει (dy > 0) και κάνει colliderect με τη ρακέτα, dy = -dy και score += 1. Αν η μπάλα βγει από κάτω (y - 10 > 480), το παιχνίδι τελειώνει: η μπάλα σταματά και εμφανίζεται «Game Over». Το «Σκορ: N» φαίνεται πάντα στο (10, 10).",
+          ex: "Μια μπάλα αναπηδά και εσύ την κρατάς στον αέρα με τη ρακέτα. Κάθε απόκρουση δίνει έναν πόντο. Αν πέσει, «Game Over».",
+          starter: "import pygame\n\nWHITE = (255, 255, 255)\nYELLOW = (255, 220, 0)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Pong\")\nclock = pygame.time.Clock()\nfont = pygame.font.SysFont(None, 36)\nbig = pygame.font.SysFont(None, 72)\n\npaddle = pygame.Rect(270, 450, 100, 15)\nx, y = 320, 100\ndx, dy = 4, 4\nscore = 0\ngame_over = False\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    if not game_over:\n        # 1. ρακέτα με ← →, μέσα στο παράθυρο\n\n        # 2. κίνηση μπάλας και αναπήδηση αριστερά, δεξιά, πάνω\n\n        # 3. η μπάλα πάνω στη ρακέτα\n\n        # 4. η μπάλα έπεσε\n        pass\n\n    screen.fill((0, 0, 0))\n    pygame.draw.rect(screen, WHITE, paddle)\n    pygame.draw.circle(screen, YELLOW, (x, y), 10)\n    # 5. σκορ, και «Game Over» αν τελείωσε\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Ρακέτα: όπως στην άσκηση 9, μόνο K_LEFT/K_RIGHT με 7, και paddle.clamp_ip(screen.get_rect()). Μπάλα: x += dx, y += dy, if x - 10 < 0 or x + 10 > 640: dx = -dx, if y - 10 < 0: dy = -dy. Ρακέτα: ball = pygame.Rect(x - 10, y - 10, 20, 20), if dy > 0 and ball.colliderect(paddle): dy = -dy και score += 1. Τέλος: if y - 10 > 480: game_over = True",
+          tests: [{ name: "χωρίς ρακέτα: Game Over", frames: 140, 
+          expect: function (g) {
+          var t = g.texts(-1).join(" | ");
+          return [!/game over/i.test(t) && "Η μπάλα έπεσε χωρίς να την αποκρούσω: περίμενα «Game Over», βρήκα «" + t + "».",
+                  !/Σκορ: 0/.test(t) && "Χωρίς απόκρουση το σκορ μένει «Σκορ: 0»."]; } },
+                  { name: "ρακέτα δεξιά: απόκρουση", frames: 150, keys: [[1, "down", "RIGHT"], [60, "up", "RIGHT"]], 
+          expect: function (g) {
+          var t = g.texts(-1).join(" | "), p = rectOf(g, 60, [255, 255, 255]);
+          return [(!p || p[0] !== 540 || p[1] !== 450) && "Κράτησα το → πολλή ώρα: η ρακέτα θέλει να σταματήσει στο (540, 450).",
+                  !/Σκορ: 1/.test(t) && "Η ρακέτα έπιασε τη μπάλα: περίμενα «Σκορ: 1», βρήκα «" + t + "».",
+                  /game over/i.test(t) && "Η μπάλα αποκρούστηκε, δεν έπρεπε να βγει «Game Over» τόσο νωρίς."]; } }],
+          need: [{ re: /colliderect\s*\(/, msg: "Η απόκρουση θέλει colliderect με τη ρακέτα." }] },
+        { id: "m11_17", tag: "Για το σπίτι", title: "Χιονόπτωση", pg: true,
+          desc: "Νύχτα, NIGHT = (20, 24, 82). Φτιάξε 100 νιφάδες: η καθεμία είναι λίστα [x, y, speed] με x = random.randint(0, 640), y = random.randint(0, 480) και speed = random.randint(1, 3). Σε κάθε καρέ κάθε νιφάδα πέφτει κατά speed. Όταν ξεπεράσει το κάτω μέρος (y > 480), ξαναρχίζει από πάνω: y = 0 και νέο τυχαίο x. Σχεδίασέ τες ως λευκούς κύκλους με ακτίνα speed (οι γρήγορες είναι πιο κοντά, άρα πιο μεγάλες).",
+          ex: "Χιόνι που πέφτει ασταμάτητα σε σκούρο μπλε ουρανό. Οι μεγάλες νιφάδες πέφτουν πιο γρήγορα.",
+          starter: "import pygame\nimport random\n\nNIGHT = (20, 24, 82)\nWHITE = (255, 255, 255)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Χιονίζει!\")\nclock = pygame.time.Clock()\n\nflakes = []\n# 100 νιφάδες [x, y, speed]\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # κάθε νιφάδα πέφτει, και από κάτω ξαναρχίζει από πάνω\n\n    screen.fill(NIGHT)\n    # σχεδίαση των νιφάδων\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "for i in range(100): flakes.append([random.randint(0, 640), random.randint(0, 480), random.randint(1, 3)]). Στον βρόχο: for f in flakes: f[1] += f[2], και if f[1] > 480: f[1] = 0 και f[0] = random.randint(0, 640). Σχεδίαση: pygame.draw.circle(screen, WHITE, (f[0], f[1]), f[2])",
+          tests: [{ name: "100 νιφάδες που πέφτουν", frames: 300, 
+          expect: function (g) {
+          var a = g.all(10, "circle", [255, 255, 255], 3), b = g.all(11, "circle", [255, 255, 255], 3), z = g.all(-1, "circle", [255, 255, 255], 3);
+          if (a.length !== 100) return ["Περίμενα 100 λευκές νιφάδες, βρήκα " + a.length + "."];
+          var down = 0, wrap = 0;
+          for (var i = 0; i < 100 && i < b.length; i++) { var d = b[i].p[1] - a[i].p[1]; if (d >= 1 && d <= 3 && d === a[i].rad) down++; if (d < -300) wrap++; }
+          var inside = z.every(function (o) { return o.p[1] >= 0 && o.p[1] <= 483 && o.p[0] >= 0 && o.p[0] <= 640; });
+          return [down < 90 && "Από καρέ σε καρέ κάθε νιφάδα θέλει να πέφτει κατά speed (1–3) και να έχει ακτίνα speed.",
+                  z.length !== 100 && "Μετά από 300 καρέ περίμενα πάλι 100 νιφάδες, βρήκα " + z.length + ".",
+                  !inside && "Μετά από 300 καρέ κάποιες νιφάδες βγήκαν από το παράθυρο: όταν y > 480, θέλει y = 0."]; } }] }
+
+      ]
     }
   ];
 
@@ -1399,6 +1673,19 @@
   // ======================= Ελληνικές εξηγήσεις λαθών =======================
   function explain(err) {
     var t = err.type, m = err.msg || "";
+    if (t === "Loop" && m === "pygame") return "Ο βρόχος του παιχνιδιού τρέχει χωρίς να δείχνει καρέ, οπότε ο browser «κόλλησε». Μέσα στο while χρειάζεται pygame.display.flip() και clock.tick(60), και έξω από το for των συμβάντων.";
+    if (t === "pygame.error") {
+      if (/video system not initialized/.test(m)) return "Το pygame δεν είναι ενεργό: ή λείπει το pygame.init() στην αρχή, ή το pygame.quit() είναι μέσα στον βρόχο. Στο QUIT άλλαξε μόνο running = False, και γράψε το pygame.quit() μετά το while.";
+      if (/display Surface quit/.test(m)) return "Σχεδιάζεις στο παράθυρο αφού έκλεισε με pygame.quit(). Βάλε το pygame.quit() μετά το while, και στο QUIT άλλαξε μόνο running = False.";
+      if (/font not initialized/.test(m)) return "Η γραμματοσειρά θέλει πρώτα pygame.init() (στην αρχή του προγράμματος).";
+      if (/Display mode not set/.test(m)) return "Λείπει το παράθυρο: screen = pygame.display.set_mode((640, 480)) πριν από το flip().";
+      return "";
+    }
+    if (/invalid color/.test(m)) return "Το χρώμα θέλει τρεις ακέραιους από 0 έως 255, σε παρένθεση: (R, G, B), π.χ. (255, 0, 0) για κόκκινο. Ή όνομα στα αγγλικά: \"red\".";
+    if (/rect style object|rect argument is invalid/.test(m)) return "Το ορθογώνιο θέλει τέσσερις αριθμούς σε παρένθεση: (x, y, πλάτος, ύψος), ή ένα pygame.Rect(x, y, πλάτος, ύψος).";
+    if (/must be pygame.surface.Surface/.test(m)) return "Το πρώτο όρισμα των pygame.draw είναι η επιφάνεια που ζωγραφίζεις, δηλαδή το screen: pygame.draw.rect(screen, χρώμα, (x, y, w, h)).";
+    if (t === "FileNotFoundError" && /No file '/.test(m)) return "Στο εργαστήριο του site δεν υπάρχουν αρχεία εικόνων, ήχων ή γραμματοσειρών. Σχεδίασε με pygame.draw, και για κείμενο γράψε pygame.font.SysFont(None, 36).";
+    if (t === "AttributeError" && /module 'pygame[.\w]*' has no attribute/.test(m)) return "Αυτό δεν υπάρχει στο pygame. Έλεγξε την ορθογραφία: pygame.display.set_mode, pygame.draw.rect, pygame.QUIT, pygame.K_LEFT (κεφαλαία τα QUIT και K_).";
     if (t === "Loop") return "Ατέρμων βρόχος! Ο κώδικας έτρεξε εκατομμύρια βήματα χωρίς να τελειώσει. Έλεγξε ότι η συνθήκη του while κάποτε γίνεται ψευδής (π.χ. αλλάζει η μεταβλητή μέσα στον βρόχο;) ή ότι υπάρχει break.";
     if (t === "EOFError" && /NOINPUT/.test(m)) return "Το πρόγραμμα ζήτησε input() αλλά δεν υπήρχε άλλη τιμή. Στον έλεγχο δίνονται συγκεκριμένες τιμές. Μήπως διαβάζεις περισσότερες φορές απ' όσο ζητά η άσκηση;";
     if (t === "KeyboardInterrupt") return "Η εκτέλεση ακυρώθηκε.";
@@ -1531,18 +1818,23 @@
   function parse(d) { var p = d.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function key(ex) { return "py:" + ex.id; }
   var SANDBOX = { id: "sandbox", title: "Ελεύθερο πεδίο", tag: "Πειραματισμός", desc: "Γράψε ό,τι θέλεις και πάτα ▶ Τρέξε. Εδώ δεν υπάρχει έλεγχος, μόνο εξερεύνηση!", ex: "", starter: '# Πειραματίσου ελεύθερα!\nname = input("Πώς σε λένε; ")\nfor i in range(3):\n    print(f"{i + 1}. Γεια σου, {name}!")\n', hint: "", tests: [] };
+  var PGBOX = { id: "pgbox", title: "Ελεύθερο Pygame", tag: "Το δικό σου παιχνίδι", pg: true,
+    desc: "Ένας έτοιμος σκελετός παιχνιδιού: ένα τετράγωνο που κινείται με τα βελάκια. Άλλαξέ τον όπως θέλεις και πάτα ▶ Τρέξε. Εδώ δεν υπάρχει έλεγχος, μόνο εξερεύνηση!",
+    ex: "",
+    starter: 'import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption("Το παιχνίδι μου")\nclock = pygame.time.Clock()\n\nplayer = pygame.Rect(300, 220, 40, 40)\nrunning = True\nwhile running:\n    # 1. συμβάντα\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # 2. ενημέρωση\n    keys = pygame.key.get_pressed()\n    if keys[pygame.K_LEFT]:\n        player.x -= 5\n    if keys[pygame.K_RIGHT]:\n        player.x += 5\n    if keys[pygame.K_UP]:\n        player.y -= 5\n    if keys[pygame.K_DOWN]:\n        player.y += 5\n    player.clamp_ip(screen.get_rect())\n\n    # 3. σχεδίαση\n    screen.fill((30, 30, 60))\n    pygame.draw.rect(screen, (255, 200, 0), player)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n',
+    hint: "Ιδέες: άλλαξε χρώματα και ταχύτητα, βάλε έναν κύκλο-στόχο, μέτρα πόντους με colliderect, γράψε το σκορ με pygame.font.SysFont(None, 36)." };
 
   var state = { lesson: null, exIdx: 0 };
 
   function defaultLesson() {
     var saved = store("py:lesson");
-    if (saved === "sandbox" || LESSONS.some(function (l) { return l.id === saved; })) return saved;
+    if (saved === "sandbox" || saved === "pgbox" || LESSONS.some(function (l) { return l.id === saved; })) return saved;
     var t = today(), best = LESSONS[0].id;
     LESSONS.forEach(function (l) { if (parse(l.date) <= t) best = l.id; });
     return best;
   }
   function curLesson() { return LESSONS.filter(function (l) { return l.id === state.lesson; })[0]; }
-  function curEx() { var l = curLesson(); return l ? l.ex[state.exIdx] || l.ex[0] : SANDBOX; }
+  function curEx() { var l = curLesson(); return l ? l.ex[state.exIdx] || l.ex[0] : state.lesson === "pgbox" ? PGBOX : SANDBOX; }
 
   function paintState() {
     var el = root.el.querySelector(".py-state");
@@ -1564,6 +1856,7 @@
               '<b>Μάθημα ' + l.num + "</b><span>" + esc(l.short) + (soon ? " · 🔜" : "") + "</span><i>" + done + "/" + l.ex.length + "</i></button>";
           }).join("") +
           '<button type="button" role="tab" data-lesson="sandbox" aria-selected="' + (state.lesson === "sandbox") + '"><b>🧪 Ελεύθερο</b><span>πειραματισμός</span></button>' +
+          '<button type="button" role="tab" data-lesson="pgbox" aria-selected="' + (state.lesson === "pgbox") + '"><b>🎮 Ελεύθερο</b><span>Pygame</span></button>' +
         "</div>" +
         '<div class="py-grid">' +
           '<div class="py-main">' +
@@ -1577,6 +1870,12 @@
                 '<button type="button" class="btn py-checkbtn" data-act="check">✔ Έλεγχος</button>' +
                 '<button type="button" class="btn check" data-act="hint">💡 Υπόδειξη</button>' +
                 '<button type="button" class="btn check" data-act="reset" title="Ξαναβάζει τον αρχικό κώδικα">↺ Από την αρχή</button>' +
+                '<button type="button" class="btn check" data-act="dl" title="Κατέβασε τον κώδικα για να τον τρέξεις στον υπολογιστή σου (pip install pygame)" hidden>⬇ .py</button>' +
+              "</div>" +
+              '<div class="pg-win" hidden>' +
+                '<div class="pg-title"><span class="pg-cap">pygame window</span><span class="pg-info"></span>' +
+                  '<button type="button" class="pg-x" data-act="pgclose" title="Κλείσε το παράθυρο: στέλνει pygame.QUIT, όπως το ✕ στον υπολογιστή">✕</button></div>' +
+                '<div class="pg-stage"><canvas class="pg-cv" tabindex="0" width="640" height="480" aria-label="Παράθυρο του παιχνιδιού"></canvas><div class="pg-tip" hidden></div></div>' +
               "</div>" +
               '<details class="py-in"><summary>⌨️ Είσοδοι για input() <small>(προαιρετικό: μία τιμή σε κάθε γραμμή, αλλιώς θα σε ρωτήσει)</small></summary><textarea class="py-inputs" rows="3" placeholder="π.χ.\n70\n1.75"></textarea></details>' +
               '<div class="py-out" aria-live="polite"></div>' +
@@ -1585,7 +1884,10 @@
           '<aside class="missions sticker py-list"></aside>' +
         "</div>" +
       "</div>";
-    root = { el: el, ta: el.querySelector(".py-ta"), hl: el.querySelector(".py-hl"), gut: el.querySelector(".py-gut"), out: el.querySelector(".py-out"), task: el.querySelector(".py-task"), list: el.querySelector(".py-list"), inputs: el.querySelector(".py-inputs") };
+    stopGame();
+    root = { el: el, ta: el.querySelector(".py-ta"), hl: el.querySelector(".py-hl"), gut: el.querySelector(".py-gut"), out: el.querySelector(".py-out"), task: el.querySelector(".py-task"), list: el.querySelector(".py-list"), inputs: el.querySelector(".py-inputs"),
+      win: el.querySelector(".pg-win"), cv: el.querySelector(".pg-cv"), cap: el.querySelector(".pg-cap"), info: el.querySelector(".pg-info"), tip: el.querySelector(".pg-tip") };
+    host = null;
     paintState();
     renderList(); loadEx();
     bind(el);
@@ -1597,6 +1899,13 @@
 
   function renderList() {
     var l = curLesson();
+    if (!l && state.lesson === "pgbox") {
+      root.list.innerHTML = '<div class="ms-head"><b>🎮 Ελεύθερο Pygame</b></div><p class="py-note">Φτιάξε το δικό σου παιχνίδι. Τρέχει σε ένα «pygame» μέσα στον browser, με τις ίδιες εντολές με το αληθινό.</p>' +
+        '<p class="py-note">Κάνε <b>κλικ στο παράθυρο</b> για να πάρει τα πλήκτρα. Το <b>✕</b> πάνω δεξιά στέλνει <code>pygame.QUIT</code>.</p>' +
+        '<p class="py-note">Με το <b>⬇ .py</b> παίρνεις τον κώδικα και τον τρέχεις στον υπολογιστή σου, αφού γράψεις στο τερματικό <code>pip install pygame</code>.</p>' +
+        '<p class="py-note">Εικόνες και ήχοι από αρχεία δεν υπάρχουν εδώ: σχεδίασε με <code>pygame.draw</code>.</p>';
+      return;
+    }
     if (!l) {
       root.list.innerHTML = '<div class="ms-head"><b>🧪 Ελεύθερο πεδίο</b></div><p class="py-note">Εδώ γράφεις ό,τι θέλεις. Οι ασκήσεις με έλεγχο και XP είναι στις καρτέλες των μαθημάτων.</p>';
       return;
@@ -1619,7 +1928,8 @@
     m4: "files/glyfada/python-04-syn-lex.pdf", m5: "files/glyfada/python-05-arxeia.pdf", m6: "files/glyfada/python-06-synartiseis.pdf",
     m7: "files/glyfada/python-07-anadromi.pdf", m8: "files/glyfada/python-08-symvoloseires.pdf",
     m9: "files/glyfada/python-09-klaseis.pdf",
-    m10: "files/glyfada/python-10-klironomikotita.pdf" };
+    m10: "files/glyfada/python-10-klironomikotita.pdf",
+    m11: "files/glyfada/python-11-pygame.pdf" };
   var REFS = {
     m1a: [5, 8], m1b: [16, 18], m1c: [12, 13], m1d: [17, 18, 21], m1e: [22], m1f: [23, 24], m1g: [13], m1h: [25],
     m2a: [5], m2b: [6], m2c: [10], m2d: [15, 22], m2e: [17], m2f: [19, 20, 23], m2g: [13, 24], m2h: [25], m2i: [13, 14],
@@ -1638,7 +1948,9 @@
     m9_01: [5], m9_02: [6], m9_03: [7], m9_04: [8], m9_05: [9], m9_06: [10], m9_07: [10], m9_08: [11], m9_09: [12],
     m9_10: [14], m9_11: [15], m9_12: [16], m9_13: [17], m9_14: [18], m9_15: [10, 20], m9_16: [16, 21], m9_17: [22], m9_18: [10, 17],
     m10_01: [5], m10_02: [6], m10_03: [7], m10_04: [8], m10_05: [9], m10_06: [9], m10_07: [10], m10_08: [12], m10_09: [13],
-    m10_10: [14], m10_11: [15], m10_12: [16], m10_13: [17], m10_14: [8, 19], m10_15: [7, 9, 20], m10_16: [13, 16, 21], m10_17: [8, 10]
+    m10_10: [14], m10_11: [15], m10_12: [16], m10_13: [17], m10_14: [8, 19], m10_15: [7, 9, 20], m10_16: [13, 16, 21], m10_17: [8, 10],
+    m11_01: [5, 6], m11_02: [7], m11_03: [8], m11_04: [9], m11_05: [8, 9], m11_06: [10], m11_07: [11], m11_08: [12], m11_09: [13],
+    m11_10: [14], m11_11: [15], m11_12: [16], m11_13: [16], m11_14: [17], m11_15: [17, 19], m11_16: [11, 13, 16, 20], m11_17: [10, 21]
   };
   function refHTML(l, e) {
     var pages = REFS[e.id], pdf = PDFS[l.id];
@@ -1648,19 +1960,23 @@
   }
 
   function loadEx() {
+    stopGame();
     var e = curEx(), l = curLesson(), ok = l && api.isDone(key(e));
     root.task.innerHTML =
       '<div class="top" style="display:flex;gap:8px;flex-wrap:wrap">' + (l ? '<span class="pill">Μάθημα ' + l.num + "</span>" : "") + '<span class="pill new">' + esc(e.tag) + "</span>" +
         (l ? '<span class="pill">+' + XP + " XP</span>" : "") + (ok ? '<span class="pill ok">✓ Λύθηκε</span>' : "") + "</div>" +
       "<h3>" + esc(e.title) + "</h3><p>" + esc(e.desc) + "</p>" + (l ? refHTML(l, e) : "") +
-      (e.ex ? '<div class="py-exlbl">Παράδειγμα εκτέλεσης</div><pre class="py-ex">' + esc(e.ex) + "</pre>" : "") +
+      (e.ex ? '<div class="py-exlbl">' + (e.pg ? "Τι θα δεις στο παράθυρο" : "Παράδειγμα εκτέλεσης") + '</div><pre class="py-ex' + (e.pg ? " pg" : "") + '">' + esc(e.ex) + "</pre>" : "") +
       '<div class="py-hint" hidden>💡 ' + esc(e.hint || "") + "</div>";
     var saved = store("py:code:" + e.id);
     setCode(saved != null ? saved : e.starter);
     root.el.querySelector(".py-checkbtn").hidden = !l;
     root.el.querySelector('[data-act="hint"]').hidden = !e.hint;
     root.el.querySelector('[data-act="hint"]').textContent = "💡 Υπόδειξη";
-    root.out.innerHTML = '<div class="dim">' + (l ? "Γράψε τη λύση σου και πάτα ▶ Τρέξε για να δοκιμάσεις, και ✔ Έλεγχος όταν είσαι έτοιμος/η." : "Το αποτέλεσμα θα εμφανιστεί εδώ.") + "</div>";
+    root.el.querySelector('[data-act="dl"]').hidden = !(e.pg || e === PGBOX);
+    root.el.querySelector(".py-in").hidden = !!(e.pg || e === PGBOX);
+    root.win.hidden = true;
+    root.out.innerHTML = '<div class="dim">' + (e.pg ? "Πάτα ▶ Τρέξε: το παιχνίδι ανοίγει σε παράθυρο εδώ, και ό,τι γράφει η print() εμφανίζεται από κάτω. Το ✔ Έλεγχος «παίζει» μόνο του το παιχνίδι και ελέγχει τι σχεδιάστηκε." : l ? "Γράψε τη λύση σου και πάτα ▶ Τρέξε για να δοκιμάσεις, και ✔ Έλεγχος όταν είσαι έτοιμος/η." : "Το αποτέλεσμα θα εμφανιστεί εδώ.") + "</div>";
     markLine(0);
   }
 
@@ -1697,7 +2013,7 @@
     ta.addEventListener("keydown", function (e) {
       var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
       var lineStart = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(lineStart, s);
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); return; }
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (game) stopGame(); else run(); return; }
       if (e.key === "Tab") {
         e.preventDefault();
         if (e.shiftKey) {
@@ -1732,8 +2048,10 @@
       var act = e.target.closest("[data-act]");
       if (!act) return;
       var a = act.dataset.act;
-      if (a === "run") run();
+      if (a === "run") { if (game) stopGame(); else run(); }
       else if (a === "check") doCheck();
+      else if (a === "pgclose") { if (host && game) host.close(); else root.win.hidden = true; }
+      else if (a === "dl") download();
       else if (a === "hint") {
         var h = root.task.querySelector(".py-hint");
         h.hidden = !h.hidden;
@@ -1783,6 +2101,7 @@
 
   function run() {
     var code = root.ta.value;
+    if (curEx().pg || isPg(code)) { runGame(code); return; }
     var inputs = root.inputs.value ? root.inputs.value.replace(/\r/g, "").split("\n") : [];
     if (inputs.length && inputs[inputs.length - 1] === "" && root.inputs.value.slice(-1) === "\n") inputs.pop();
     withPy(PY ? "⏳ Τρέχει…" : "⏳ Φορτώνει η Python… (μόνο την πρώτη φορά, λίγα δευτερόλεπτα)", function () {
@@ -1794,8 +2113,13 @@
     var e = curEx(), l = curLesson();
     if (!l) return;
     var code = root.ta.value;
+    if (e.pg) { stopGame(); checkGame(e, l, code); return; }
     withPy(PY ? "🧪 Ελέγχω…" : "⏳ Φορτώνει η Python… (μόνο την πρώτη φορά)", function () {
       var r = check(e, code);
+      checked(e, l, r);
+    }, code);
+  }
+  function checked(e, l, r) {
       var passed = r.lines.filter(function (x) { return x.c === "good"; }).length;
       var head = r.ok ? { c: "good big", s: "🎉 Σωστό! Πέρασαν όλα τα τεστ (" + e.tests.length + "/" + e.tests.length + ")" } : { c: "bad big", s: "🧪 Πέρασαν " + passed + " από " + e.tests.length + " τεστ. Συνέχισε, είσαι κοντά!" };
       root.out.innerHTML = outHTML([head].concat(r.lines));
@@ -1810,16 +2134,186 @@
           if (tab) tab.textContent = l.ex.filter(function (x) { return api.isDone(key(x)); }).length + "/" + l.ex.length;
         }
       }
-    }, code);
   }
   function loadExKeepCode() {
-    var out = root.out.innerHTML, code = root.ta.value;
-    loadEx(); setCode(code); root.out.innerHTML = out;
+    var out = root.out.innerHTML, code = root.ta.value, win = root.win.hidden;
+    loadEx(); setCode(code); root.out.innerHTML = out; root.win.hidden = win;
+  }
+
+  // ======================= Pygame στον browser (pgsim.js + pgsim.py) =======================
+  var host = null, game = null;
+  function isPg(code) { return /^[ \t]*(import[ \t]+pygame\b|from[ \t]+pygame\b)/m.test(code); }
+  function getHost() {
+    if (host) return host;
+    var fpsT = [];
+    host = new window.PGSIM.Host(root.cv, {
+      caption: function (t) { root.cap.textContent = t; },
+      size: function (w, h) { root.cv.style.aspectRatio = w + " / " + h; root.win.style.setProperty("--pgw", w + "px"); },
+      write: function (s) { if (game && game.live) game.live(s); },
+      quit: function () { root.tip.hidden = false; root.tip.textContent = "Το παράθυρο έκλεισε (pygame.quit)"; },
+      frame: function (n) {
+        if (!game || !game.real) return;
+        var t = performance.now();
+        fpsT.push(t);
+        if (fpsT.length > 30) fpsT.shift();
+        if (n % 10 === 0 && fpsT.length > 2) root.info.textContent = "καρέ " + n + " · " + Math.round((fpsT.length - 1) * 1000 / (t - fpsT[0])) + " FPS";
+      }
+    });
+    root.cv.addEventListener("focus", function () { if (game && game.real) root.tip.hidden = true; });
+    root.cv.addEventListener("blur", function () { if (game && game.real) { root.tip.hidden = false; root.tip.textContent = "👆 Κάνε κλικ εδώ για να παίξεις με το πληκτρολόγιο"; } });
+    return host;
+  }
+  function loadGame() {
+    return loadPy().then(function (py) { return window.PGSIM.install(py).then(function () { return py; }); });
+  }
+  function setRunning(on) {
+    var b = root.el.querySelector('[data-act="run"]');
+    b.innerHTML = on ? "⏹ Σταμάτα <small>Ctrl+Enter</small>" : "▶ Τρέξε <small>Ctrl+Enter</small>";
+    b.classList.toggle("stop", on);
+    Array.prototype.forEach.call(root.el.querySelectorAll(".py-tools .btn"), function (x) { if (x !== b) x.disabled = on; });
+  }
+  function stopGame() {
+    if (game) { game.stopped = true; if (host) host.stop = true; }
+    return game ? game.done : Promise.resolve();
+  }
+  function runGame(code) {
+    var e = curEx();
+    if (game) return;
+    root.out.innerHTML = '<div class="dim">' + (PY ? "⏳ Ξεκινά το παιχνίδι…" : "⏳ Φορτώνει η Python… (μόνο την πρώτη φορά, λίγα δευτερόλεπτα)") + "</div>";
+    var buf = "", painted = 0, raf = 0;
+    function paintOut() {
+      raf = 0;
+      if (buf.length > 20000) buf = "… (τα πρώτα μηνύματα κόπηκαν)\n" + buf.slice(-15000);
+      var at = root.out.scrollTop + root.out.clientHeight >= root.out.scrollHeight - 8;
+      root.out.innerHTML = '<div class="pyo">' + esc(buf) + "</div>";
+      if (at) root.out.scrollTop = root.out.scrollHeight;
+      painted = buf.length;
+    }
+    game = { real: true, live: function (s) { buf += s; if (!raf) raf = requestAnimationFrame(paintOut); } };
+    setRunning(true);
+    game.done = loadGame().then(function (py) {
+      if (game.stopped) return null;
+      var h = getHost();
+      root.win.hidden = false;
+      root.cap.textContent = "pygame window";
+      root.info.textContent = "";
+      root.tip.hidden = true;
+      root.out.innerHTML = "";
+      setTimeout(function () { if (game && game.real && !game.stopped) root.cv.focus({ preventScroll: true }); }, 50);
+      root.win.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return window.PGSIM.run(py, h, code, { setup: e.setup, input: null });
+    }).then(function (r) {
+      var stopped = game.stopped;
+      game = null;
+      setRunning(false);
+      if (!r) { root.out.innerHTML = '<div class="dim">Σταμάτησε.</div>'; return; }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      showGameEnd(r, stopped);
+    }, function (err) {
+      game = null;
+      setRunning(false);
+      root.out.innerHTML = '<div class="bad">🔴 ' + (PY ? "Κάτι πήγε στραβά στην προσομοίωση: " + esc(err && err.message || err) : "Δεν μπόρεσε να φορτώσει η Python. Χρειάζεται σύνδεση στο ίντερνετ την πρώτη φορά. Δοκίμασε ξανά.") + "</div>";
+    });
+    return game.done;
+  }
+  function showGameEnd(r, userStop) {
+    var html = r.shown ? '<div class="pyo">' + esc(r.shown.length > 20000 ? "…" + r.shown.slice(-20000) : r.shown) + "</div>" : "";
+    root.tip.hidden = false;
+    if (r.err) {
+      html += '<div class="bad">❌ ' + esc(r.err.type === "Loop" ? "Ο βρόχος δεν δείχνει καρέ" : r.err.type) + (r.err.line ? " στη γραμμή " + r.err.line : "") + (r.err.msg && r.err.type !== "Loop" ? ": " + esc(r.err.msg) : "") + "</div>";
+      var ex = explain(r.err);
+      if (ex) html += '<div class="tip">💡 ' + esc(ex) + "</div>";
+      markLine(r.err.line);
+      root.tip.textContent = "❌ Σφάλμα: δες από κάτω";
+    } else {
+      markLine(0);
+      if (r.stopped) { html += '<div class="dim">⏹ Σταμάτησες το πρόγραμμα (' + r.frames + " καρέ).</div>"; root.tip.textContent = "⏹ Σταμάτησε"; }
+      else {
+        html += '<div class="dim">— τέλος προγράμματος · ' + r.frames + " καρέ —</div>";
+        if (!r.quit) root.tip.textContent = "Το πρόγραμμα τελείωσε";
+        if (!r.frames && r.size) html += '<div class="tip">💡 Το παράθυρο δεν έδειξε τίποτα: μετά τη σχεδίαση χρειάζεται pygame.display.flip().</div>';
+        if (!r.size) html += '<div class="tip">💡 Δεν άνοιξε παράθυρο: λείπει το screen = pygame.display.set_mode((640, 480)).</div>';
+      }
+    }
+    root.out.innerHTML = html;
+    root.out.scrollTop = root.out.scrollHeight;
+  }
+
+  // ---------- έλεγχος: το παιχνίδι «παίζεται» μόνο του, με πλήκτρα και κλικ ανά καρέ ----------
+  function checkGame(e, l, code) {
+    if (game) return;
+    var res = { ok: true, lines: [] };
+    (e.need || []).forEach(function (nd) {
+      if (!nd.re.test(code.replace(/#.*$/gm, ""))) { res.ok = false; res.lines.push({ c: "bad", s: "✘ " + nd.msg }); }
+    });
+    game = { real: false, live: null };
+    setRunning(true);
+    root.el.querySelector('[data-act="run"]').disabled = true;
+    root.out.innerHTML = '<div class="dim">' + (PY ? "🧪 Ελέγχω: παίζω το παιχνίδι σου…" : "⏳ Φορτώνει η Python… (μόνο την πρώτη φορά)") + "</div>";
+    game.done = loadGame().then(function (py) {
+      var h = getHost();
+      root.win.hidden = false;
+      root.tip.hidden = true;
+      root.info.textContent = "🧪 έλεγχος";
+      var i = 0;
+      function next() {
+        if (i >= e.tests.length || game.stopped) return null;
+        var t = e.tests[i], n = ++i;
+        root.out.innerHTML = '<div class="dim">🧪 Τεστ ' + n + " από " + e.tests.length + (t.name ? ": " + esc(t.name) : "") + "…</div>";
+        return window.PGSIM.run(py, h, code, { setup: t.setup != null ? t.setup : e.setup, post: t.post != null ? t.post : e.post, sim: t }).then(function (r) {
+          judge(res, t, n, window.PGSIM.view(h, r));
+          return next();
+        });
+      }
+      return next();
+    }).then(function () {
+      game = null;
+      setRunning(false);
+      root.el.querySelector('[data-act="run"]').disabled = false;
+      root.info.textContent = "";
+      checked(e, l, res);
+    }, function (err) {
+      game = null;
+      setRunning(false);
+      root.el.querySelector('[data-act="run"]').disabled = false;
+      root.out.innerHTML = '<div class="bad">🔴 ' + (PY ? "Κάτι πήγε στραβά στον έλεγχο: " + esc(err && err.message || err) : "Δεν μπόρεσε να φορτώσει η Python. Χρειάζεται σύνδεση στο ίντερνετ την πρώτη φορά.") + "</div>";
+    });
+  }
+  function judge(res, t, n, g) {
+    var lbl = "Τεστ " + n + (t.name ? " (" + t.name + ")" : "");
+    var r = g.r;
+    if (r.err) {
+      res.ok = false;
+      res.lines.push({ c: "bad", s: "✘ " + lbl + " — σφάλμα " + (r.err.type === "Loop" ? "(ο βρόχος δεν δείχνει καρέ)" : r.err.type) + (r.err.line ? " στη γραμμή " + r.err.line : "") });
+      var x = explain(r.err); if (x) res.lines.push({ c: "tip", s: "   💡 " + x });
+      return;
+    }
+    var bad = [];
+    if (!r.size) bad.push("Δεν άνοιξε παράθυρο: λείπει το pygame.display.set_mode((…, …)).");
+    else if (!r.frames) bad.push("Το παράθυρο δεν έδειξε κανένα καρέ: μετά τη σχεδίαση θέλει pygame.display.flip().");
+    else {
+      if (t.quitAt && r.stopped) bad.push("Πάτησα το ✕ αλλά το παιχνίδι δεν σταμάτησε: στο for event in pygame.event.get() χρειάζεται if event.type == pygame.QUIT: running = False.");
+      (t.has || []).forEach(function (h) { if (!matches(r.out, h)) bad.push("Περίμενα να δω στην έξοδο: «" + label(h) + "»"); });
+      if (t.expect) [].concat(t.expect(g) || []).forEach(function (m) { if (m) bad.push(m); });
+    }
+    if (!bad.length) { res.lines.push({ c: "good", s: "✔ " + lbl }); return; }
+    res.ok = false;
+    res.lines.push({ c: "bad", s: "✘ " + lbl });
+    bad.forEach(function (m) { res.lines.push({ c: "tip", s: "   " + m }); });
+  }
+  function download() {
+    var e = curEx(), name = (e === PGBOX ? "paixnidi" : "askisi_" + e.id) + ".py";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([root.ta.value], { type: "text/x-python" }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
 
   window.PYLAB = {
     render: render,
     lessons: LESSONS,
-    _test: { load: loadPy, run: function (c, i, s) { return runPy(c, i, false, s); }, check: function (ex, c) { return check(ex, c); } }
+    _test: { load: loadPy, run: function (c, i, s) { return runPy(c, i, false, s); }, check: function (ex, c) { return check(ex, c); },
+      game: function (ex, code) { var l = LESSONS.filter(function (x) { return x.ex.indexOf(ex) >= 0; })[0]; checkGame(ex, l, code); return game.done.then(function () { return root.out.innerText; }); } }
   };
 })();

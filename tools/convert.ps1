@@ -27,7 +27,8 @@ $map = @(
   @("ΣΑΕΚ_GLYFADA\Μάθημα07_Αναδρομή_και_βιβλιοθήκες.pptx",              "glyfada\python-07-anadromi"),
   @("ΣΑΕΚ_GLYFADA\Μάθημα08_Συμβολοσειρές.pptx",                       "glyfada\python-08-symvoloseires"),
   @("ΣΑΕΚ_GLYFADA\Μάθημα09_Κλάσεις_και_αντικείμενα.pptx",              "glyfada\python-09-klaseis"),
-  @("ΣΑΕΚ_GLYFADA\Μάθημα10_Ενθυλάκωση_κληρονομικότητα.pptx",             "glyfada\python-10-klironomikotita")
+  @("ΣΑΕΚ_GLYFADA\Μάθημα10_Ενθυλάκωση_κληρονομικότητα.pptx",             "glyfada\python-10-klironomikotita"),
+  @("ΣΑΕΚ_GLYFADA\Μάθημα11_Pygame_I.pptx",                              "glyfada\python-11-pygame")
 )
 
 $pp = New-Object -ComObject PowerPoint.Application

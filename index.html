@@ -378,6 +378,21 @@
   .py-out .big { font-size: 15px; margin-bottom: 6px; }
   .py-out .tip { color: #ffd23f; font-family: "Commissioner", system-ui, sans-serif; }
   .py-out .py-img { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; border-radius: 8px; }
+  .pg-win { border-top: 2px solid #333350; background: #14141f; padding: 12px; }
+  .pg-title { display: flex; align-items: center; gap: 10px; background: #e9e9f2; color: #1d1b2f; border-radius: 10px 10px 0 0; padding: 4px 4px 4px 12px; font: 600 13px "Commissioner", system-ui, sans-serif; max-width: 100%; }
+  .pg-cap { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pg-cap::before { content: "🐍 "; }
+  .pg-info { font: 600 11.5px "JetBrains Mono", Consolas, monospace; color: #55557a; white-space: nowrap; }
+  .pg-x { border: 0; background: transparent; color: #1d1b2f; font-size: 16px; font-weight: 700; width: 36px; height: 28px; border-radius: 6px; cursor: pointer; }
+  .pg-x:hover { background: #e81123; color: #fff; }
+  .pg-title, .pg-stage { max-width: var(--pgw, 640px); margin-inline: auto; }
+  .pg-stage { position: relative; background: #000; border-radius: 0 0 10px 10px; overflow: hidden; line-height: 0; }
+  .pg-cv { display: block; width: 100%; height: auto; margin: 0 auto; outline: none; touch-action: none; }
+  .pg-cv:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+  .pg-tip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(15, 15, 24, .85); color: #fff; border: 2px solid #ffd23f; border-radius: 999px; padding: 6px 14px; font: 700 13px/1.3 "Commissioner", system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+  .py-tools .btn.stop { background: #ff6b81; color: #1d1b2f; border-color: var(--edge); }
+  .py-ex.pg { white-space: pre-wrap; font-family: "Commissioner", system-ui, sans-serif; font-size: 14.5px; }
+  .py-note code { font: 600 12.5px "JetBrains Mono", Consolas, monospace; background: var(--chip); border-radius: 5px; padding: 1px 5px; }
   .py-ltitle { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 2px; }
   .py-tag { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-decoration: none; margin-top: 1px; }
   .py-note { color: var(--muted); font-size: 14px; }
@@ -817,10 +832,11 @@
 
   <div class="mini" id="mini" role="complementary" aria-label="Η εφαρμογή μου"></div>
 
-<script src="notes.js?v=26"></script>
+<script src="notes.js?v=27"></script>
 <script src="lab.js?v=18"></script>
 <script src="vmsim.js?v=8"></script>
-<script src="pylab.js?v=14"></script>
+<script src="pgsim.js?v=1"></script>
+<script src="pylab.js?v=15"></script>
 <script>
 (function () {
   var S = window.SITE, A = S.app;
