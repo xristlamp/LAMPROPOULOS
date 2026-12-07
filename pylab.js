@@ -50,6 +50,8 @@
     if (!o) return "Λείπει το ορθογώνιο «" + name + "» με χρώμα " + RGB(col) + ".";
     return o.join() !== r.join() ? "Το «" + name + "» θέλει (x, y, πλάτος, ύψος) = (" + r.join(", ") + "), είναι (" + o.join(", ") + ")." : null;
   }
+  // Μάθημα 12: εικόνα που φορτώνει σε κάθε καρέ (image.load μέσα στο while)
+  function LOADS(g) { return g.loads > 6 ? "Το pygame.image.load τρέχει σε κάθε καρέ (" + g.loads + " φορές): φόρτωσε τις εικόνες μία φορά, πριν από το while." : null; }
 
   // ======================= ΜΑΘΗΜΑΤΑ & ΑΣΚΗΣΕΙΣ =======================
   var LESSONS = [
@@ -1556,6 +1558,295 @@
                   !inside && "Μετά από 300 καρέ κάποιες νιφάδες βγήκαν από το παράθυρο: όταν y > 480, θέλει y = 0."]; } }] }
 
       ]
+    },
+    {
+      id: "m12", num: 12, title: "Pygame ΙΙ: εικόνες, sprites, ήχοι · «Μάζεψε τα δώρα»", short: "Pygame ΙΙ", date: "2026-12-21",
+      // οι εικόνες και οι ήχοι είναι στο assets/pygame (tools/make_pg_assets.py): image.load / mixer.Sound τα βρίσκουν με το όνομα
+      // τα expect(g) βλέπουν τις εικόνες με g.img(καρέ, "santa.png") / g.imgs(…) ({ img, r, fx, ang }) και τους ήχους με g.sounds / g.music
+      // σταδιακά: 1–3 εικόνες, 4–7 θέση και transform, 8–10 sprites και ομάδες, 11–14 συγκρούσεις, ήχοι, κίνηση, κληρονομικότητα,
+      // 15 ο στόχος («Μάζεψε τα δώρα»), 16 για το σπίτι
+      assets: true,
+      ex: [
+        { id: "m12_01", tag: "Ζέσταμα", title: "Η πρώτη εικόνα", pg: true,
+          desc: "Φόρτωσε μία φορά, πριν από τον βρόχο, την εικόνα του Άγιου Βασίλη: santa = pygame.image.load(\"santa.png\"). Σε κάθε καρέ, μετά το fill, κόλλησέ την στο (100, 200) με screen.blit(santa, (100, 200)). Η εικόνα είναι 64 × 68 pixel.",
+          ex: "Σκούρο μπλε φόντο και ο Άγιος Βασίλης, με την πάνω αριστερή γωνία του στο (100, 200).",
+          starter: "import pygame\n\nNIGHT = (20, 24, 82)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Η πρώτη εικόνα\")\nclock = pygame.time.Clock()\n# 1. φόρτωσε την εικόνα santa.png (μία φορά, πριν από το while)\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.fill(NIGHT)\n    # 2. κόλλησε την εικόνα στο (100, 200)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Πριν από το while: santa = pygame.image.load(\"santa.png\"). Μέσα στο while, μετά το screen.fill(NIGHT): screen.blit(santa, (100, 200))",
+          tests: [{ name: "η εικόνα στη θέση της", frames: 8, quitAt: 4,
+          expect: function (g) {
+          var o = g.img(-1, "santa.png");
+          if (!o) return ["Δεν βρήκα την εικόνα santa.png στο παράθυρο: θέλει screen.blit(santa, (100, 200)) μετά το fill."];
+          return [o.r.join() !== "100,200,64,68" && "Η εικόνα θέλει την πάνω αριστερή γωνία στο (100, 200), είναι στο (" + o.r[0] + ", " + o.r[1] + ").",
+                  !near(g.px(5, 5), [20, 24, 82], 3) && "Το φόντο θέλει screen.fill(NIGHT) πριν από το blit.",
+                  LOADS(g)]; } }],
+          need: [{ re: /image\.load\s*\(/, msg: "Θέλει pygame.image.load(\"santa.png\")." }] },
+        { id: "m12_02", tag: "Ζέσταμα", title: "Φόντο και διαφάνεια", pg: true,
+          desc: "Μετά το set_mode φόρτωσε το φόντο με background = pygame.image.load(\"background.png\").convert() και τον Άγιο με santa = pygame.image.load(\"santa.png\").convert_alpha(). Σε κάθε καρέ πρώτα το φόντο στο (0, 0), αντί για fill, και μετά ο Άγιος στο (288, 360). Δοκίμασε και με σκέτο .convert() στον Άγιο: τι βλέπεις γύρω του;",
+          ex: "Χιονισμένο χωριό τη νύχτα, με φεγγάρι, και ο Άγιος Βασίλης πάνω στο χιόνι. Γύρω του φαίνεται το φόντο, όχι μαύρο κουτί.",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Χωριό\")\nclock = pygame.time.Clock()\n# 1. φόντο με .convert() και Άγιος με .convert_alpha()\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # 2. πρώτα το φόντο στο (0, 0), μετά ο Άγιος στο (288, 360)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "background = pygame.image.load(\"background.png\").convert() και santa = pygame.image.load(\"santa.png\").convert_alpha(), μετά το set_mode. Στον βρόχο: screen.blit(background, (0, 0)) και μετά screen.blit(santa, (288, 360))",
+          tests: [{ name: "φόντο και Άγιος", frames: 8, quitAt: 4,
+          expect: function (g) {
+          var ops = g.ops(-1), b = g.img(-1, "background.png"), s = g.img(-1, "santa.png");
+          if (!b) return ["Δεν βρήκα το φόντο background.png: θέλει screen.blit(background, (0, 0))."];
+          if (!s) return ["Δεν βρήκα τον Άγιο santa.png στο παράθυρο."];
+          return [b.r.join() !== "0,0,640,480" && "Το φόντο θέλει blit στο (0, 0).",
+                  s.r[0] !== 288 || s.r[1] !== 360 ? "Ο Άγιος θέλει blit στο (288, 360), είναι στο (" + s.r[0] + ", " + s.r[1] + ")." : null,
+                  ops.indexOf(s) < ops.indexOf(b) && "Ο Άγιος σχεδιάστηκε πριν από το φόντο, οπότε δεν φαίνεται: πρώτα το φόντο.",
+                  near(g.px(290, 362), [0, 0, 0], 10) && "Γύρω από τον Άγιο φαίνεται μαύρο κουτί: για εικόνα με διαφάνεια θέλει .convert_alpha(), όχι .convert().",
+                  LOADS(g)]; } }],
+          need: [{ re: /convert_alpha\s*\(/, msg: "Ο Άγιος φορτώνει με .convert_alpha()." }, { re: /\.convert\s*\(\s*\)/, msg: "Το φόντο φορτώνει με .convert()." }] },
+        { id: "m12_03", tag: "Ζέσταμα", title: "Στο κέντρο με get_rect", pg: true,
+          desc: "Το δέντρο tree.png (64 × 96) μπαίνει ακριβώς στο κέντρο του παραθύρου: tree_rect = tree.get_rect(center=(320, 240)) και screen.blit(tree, tree_rect). Το αστέρι star.png κάθεται στην κορυφή του: star_rect = star.get_rect(midbottom=tree_rect.midtop). Φόντο: background.png.",
+          ex: "Ένα στολισμένο δέντρο στη μέση του παραθύρου και ένα κίτρινο αστέρι ακριβώς πάνω από την κορυφή του.",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Το δέντρο\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\ntree = pygame.image.load(\"tree.png\").convert_alpha()\nstar = pygame.image.load(\"star.png\").convert_alpha()\n# 1. tree_rect με κέντρο (320, 240)\n\n# 2. star_rect με midbottom την κορυφή του δέντρου (tree_rect.midtop)\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.blit(background, (0, 0))\n    # 3. δέντρο και αστέρι\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "tree_rect = tree.get_rect(center=(320, 240)) και star_rect = star.get_rect(midbottom=tree_rect.midtop). Στον βρόχο: screen.blit(tree, tree_rect) και screen.blit(star, star_rect)",
+          tests: [{ name: "δέντρο και αστέρι", frames: 8, quitAt: 4,
+          expect: function (g) {
+          var t = g.img(-1, "tree.png"), s = g.img(-1, "star.png");
+          if (!t) return ["Δεν βρήκα το δέντρο tree.png στο παράθυρο."];
+          return [t.r.join() !== "288,192,64,96" && "Το δέντρο θέλει κέντρο (320, 240), δηλαδή πάνω αριστερή γωνία (288, 192). Είναι στο (" + t.r[0] + ", " + t.r[1] + ").",
+                  !s && "Δεν βρήκα το αστέρι star.png.",
+                  s && s.r.join() !== "304,160,32,32" && "Το αστέρι θέλει την κάτω-μέση του (midbottom) στην κορυφή του δέντρου, (320, 192). Είναι στο (" + s.r[0] + ", " + s.r[1] + ")."]; } }],
+          need: [{ re: /get_rect\s*\(\s*center\s*=/, msg: "Το δέντρο θέλει tree.get_rect(center=(320, 240))." }] },
+        { id: "m12_04", tag: "Άσκηση", title: "Ο Άγιος περπατά", pg: true,
+          desc: "Η θέση του Άγιου είναι ένα Rect στο μέγεθος της εικόνας: santa_rect = santa.get_rect(midbottom=(320, 460)). Με ← → κινείται 5 px ανά καρέ, όσο τα κρατάς (pygame.key.get_pressed()), και δεν βγαίνει από το παράθυρο: santa_rect.clamp_ip(screen.get_rect()). Σχεδίαση: φόντο και screen.blit(santa, santa_rect).",
+          ex: "Ο Άγιος Βασίλης περπατά δεξιά-αριστερά πάνω στο χιόνι με τα βελάκια. Στις άκρες σταματά.",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Βόλτα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nsanta = pygame.image.load(\"santa.png\").convert_alpha()\n# 1. santa_rect με midbottom (320, 460)\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    keys = pygame.key.get_pressed()\n    # 2. ← → κατά 5 px, και μέσα στο παράθυρο\n\n    screen.blit(background, (0, 0))\n    # 3. ο Άγιος στο santa_rect\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "santa_rect = santa.get_rect(midbottom=(320, 460)). Στον βρόχο: if keys[pygame.K_LEFT]: santa_rect.x -= 5, το ίδιο με K_RIGHT και +=, μετά santa_rect.clamp_ip(screen.get_rect()). Σχεδίαση: screen.blit(santa, santa_rect)",
+          tests: [{ name: "δεξιά για 20 καρέ", frames: 40, keys: [[5, "down", "RIGHT"], [25, "up", "RIGHT"]],
+          expect: function (g) {
+          var a = g.img(3, "santa.png"), b = g.img(35, "santa.png");
+          if (!a || !b) return ["Δεν βρήκα τον Άγιο santa.png στο παράθυρο."];
+          var d = b.r[0] - a.r[0];
+          return [(a.r[0] !== 288 || a.r[1] !== 392) && "Στην αρχή ο Άγιος θέλει midbottom (320, 460), δηλαδή πάνω αριστερή γωνία (288, 392). Είναι στο (" + a.r[0] + ", " + a.r[1] + ").",
+                  (d < 90 || d > 110) && "Κράτησα το → για 20 καρέ: περίμενα περίπου 100 px δεξιά (5 ανά καρέ), πήγε " + d + "."]; } },
+                  { name: "αριστερά ως την άκρη", frames: 90, keys: [[5, "down", "LEFT"]],
+          expect: function (g) {
+          var b = g.img(-1, "santa.png");
+          if (!b) return ["Δεν βρήκα τον Άγιο."];
+          return [b.r[0] !== 0 && "Κράτησα το ← πολλή ώρα: ο Άγιος θέλει να σταματήσει στο x = 0, είναι στο " + b.r[0] + ". Θέλει santa_rect.clamp_ip(screen.get_rect())."]; } }],
+          need: [{ re: /get_rect\s*\(\s*midbottom\s*=/, msg: "Θέλει santa.get_rect(midbottom=(320, 460))." }] },
+        { id: "m12_05", tag: "Άσκηση", title: "Κοιτάζει εκεί που πάει", pg: true,
+          desc: "Η santa.png κοιτάζει δεξιά. Φτιάξε μία φορά, πριν από τον βρόχο, και την αριστερή: santa_left = pygame.transform.flip(santa_right, True, False). Η μεταβλητή image είναι η εικόνα που σχεδιάζεις: με ← γίνεται santa_left, με → γίνεται santa_right. Κίνηση όπως στην άσκηση 4.",
+          ex: "Ο Άγιος γυρίζει προς τα αριστερά όταν πατάς ←, και ξανά προς τα δεξιά με το →.",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Δεξιά - αριστερά\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nsanta_right = pygame.image.load(\"santa.png\").convert_alpha()\n# 1. santa_left: η ίδια εικόνα γυρισμένη οριζόντια\n\nimage = santa_right\nsanta_rect = santa_right.get_rect(midbottom=(320, 460))\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    keys = pygame.key.get_pressed()\n    if keys[pygame.K_LEFT]:\n        santa_rect.x -= 5\n        # 2. κοιτάζει αριστερά\n    if keys[pygame.K_RIGHT]:\n        santa_rect.x += 5\n        # 3. κοιτάζει δεξιά\n    santa_rect.clamp_ip(screen.get_rect())\n\n    screen.blit(background, (0, 0))\n    screen.blit(image, santa_rect)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Πριν από το while: santa_left = pygame.transform.flip(santa_right, True, False). Στο if του K_LEFT: image = santa_left, στο if του K_RIGHT: image = santa_right",
+          tests: [{ name: "← και μετά →", frames: 60, keys: [[10, "down", "LEFT"], [20, "up", "LEFT"], [35, "down", "RIGHT"], [45, "up", "RIGHT"]],
+          expect: function (g) {
+          var a = g.img(5, "santa.png"), b = g.img(28, "santa.png"), c = g.img(55, "santa.png");
+          if (!a || !b || !c) return ["Δεν βρήκα τον Άγιο στο παράθυρο."];
+          return [a.fx && "Στην αρχή ο Άγιος κοιτάζει δεξιά (santa_right).",
+                  !b.fx && "Πάτησα ←: ο Άγιος θέλει να κοιτάζει αριστερά (santa_left, με pygame.transform.flip).",
+                  b.fx && b.r[0] >= a.r[0] && "Με το ← ο Άγιος θέλει να πηγαίνει και αριστερά.",
+                  c.fx && "Πάτησα →: ο Άγιος θέλει να ξανακοιτάζει δεξιά (image = santa_right).",
+                  LOADS(g)]; } }],
+          need: [{ re: /transform\.flip\s*\(/, msg: "Θέλει pygame.transform.flip(santa_right, True, False)." }] },
+        { id: "m12_06", tag: "Άσκηση", title: "Μικρό, μεσαίο, μεγάλο", pg: true,
+          desc: "Από το ίδιο gift.png (32 × 32) φτιάξε μία φορά, πριν από τον βρόχο, δύο μεγαλύτερα: big = pygame.transform.scale(gift, (64, 64)) και huge = pygame.transform.scale(gift, (128, 128)). Σχεδίασε και τα τρία πάνω στο φόντο, με την κάτω πλευρά τους στο y = 400: το gift στο (120, 368), το big στο (240, 336) και το huge στο (400, 272).",
+          ex: "Τρία ίδια δώρα σε σειρά πάνω στο χιόνι, το ένα μεγαλύτερο από το άλλο.",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Τρία δώρα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\ngift = pygame.image.load(\"gift.png\").convert_alpha()\n# 1. big (64 x 64) και huge (128 x 128) με pygame.transform.scale\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    screen.blit(background, (0, 0))\n    # 2. τα τρία δώρα\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "big = pygame.transform.scale(gift, (64, 64)), huge = pygame.transform.scale(gift, (128, 128)). Στον βρόχο τρία blit: screen.blit(gift, (120, 368)), screen.blit(big, (240, 336)), screen.blit(huge, (400, 272))",
+          tests: [{ name: "τρία μεγέθη", frames: 8, quitAt: 4,
+          expect: function (g) {
+          var all = g.imgs(-1, "gift.png"), msg = [];
+          [[120, 368, 32], [240, 336, 64], [400, 272, 128]].forEach(function (k) {
+            var o = all.filter(function (x) { return x.r[2] === k[2] && x.r[3] === k[2]; })[0];
+            if (!o) msg.push("Λείπει δώρο " + k[2] + " × " + k[2] + (k[2] === 32 ? " (το αρχικό gift)." : " (pygame.transform.scale(gift, (" + k[2] + ", " + k[2] + ")))."));
+            else if (o.r[0] !== k[0] || o.r[1] !== k[1]) msg.push("Το δώρο " + k[2] + " × " + k[2] + " θέλει blit στο (" + k[0] + ", " + k[1] + "), είναι στο (" + o.r[0] + ", " + o.r[1] + ").");
+          });
+          return msg.concat([LOADS(g)]); } }],
+          need: [{ re: /transform\.scale\s*\(/, msg: "Θέλει pygame.transform.scale(gift, (64, 64))." }] },
+        { id: "m12_07", tag: "Μέτριο", title: "Το αστέρι που γυρίζει", pg: true,
+          desc: "Σε κάθε καρέ angle += 2. Γύρισε το αρχικό αστέρι: rotated = pygame.transform.rotate(star, angle). Η γυρισμένη εικόνα είναι μεγαλύτερη (οι γωνίες της βγαίνουν έξω), οπότε κεντράρισέ την: rect = rotated.get_rect(center=(320, 240)) και screen.blit(rotated, rect). Γύριζε πάντα το αρχικό star, όχι το ήδη γυρισμένο.",
+          ex: "Ένα κίτρινο αστέρι γυρίζει αργά γύρω από το κέντρο του, στη μέση του παραθύρου, χωρίς να «χορεύει».",
+          starter: "import pygame\n\nNIGHT = (20, 24, 82)\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Αστέρι\")\nclock = pygame.time.Clock()\nstar = pygame.image.load(\"star.png\").convert_alpha()\nangle = 0\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    # 1. η γωνία μεγαλώνει κατά 2\n\n    screen.fill(NIGHT)\n    # 2. γύρισε το star και κεντράρισέ το στο (320, 240)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "angle += 2. Μετά το fill: rotated = pygame.transform.rotate(star, angle), rect = rotated.get_rect(center=(320, 240)), screen.blit(rotated, rect)",
+          tests: [{ name: "γυρίζει στο ίδιο κέντρο", frames: 70,
+          expect: function (g) {
+          var a = g.img(10, "star.png"), b = g.img(11, "star.png"), moved = null, big = null;
+          if (!a || !b) return ["Δεν βρήκα το αστέρι star.png στο παράθυρο."];
+          for (var n = 5; n <= 65; n++) {
+            var o = g.img(n, "star.png");
+            if (!o) continue;
+            var cx = o.r[0] + o.r[2] / 2, cy = o.r[1] + o.r[3] / 2;
+            if (!moved && (Math.abs(cx - 320) > 1.5 || Math.abs(cy - 240) > 1.5)) moved = "Το κέντρο του αστεριού μετακινείται (στο καρέ " + n + " είναι (" + Math.round(cx) + ", " + Math.round(cy) + ")): θέλει rect = rotated.get_rect(center=(320, 240)).";
+            if (!big && o.r[2] > 46) big = "Το αστέρι μεγαλώνει συνέχεια: γύριζε το αρχικό star, όχι το rotated του προηγούμενου καρέ.";
+          }
+          var d = ((b.ang - a.ang) % 360 + 360) % 360;
+          return [d !== 2 && "Από καρέ σε καρέ περίμενα γωνία +2 μοίρες, άλλαξε κατά " + d + ".", moved, big]; } }],
+          need: [{ re: /transform\.rotate\s*\(/, msg: "Θέλει pygame.transform.rotate(star, angle)." }] },
+        { id: "m12_08", tag: "Άσκηση", title: "Η πρώτη Sprite", pg: true,
+          desc: "Γράψε την κλάση Gift, που κληρονομεί από pygame.sprite.Sprite. Στον __init__(self, x, y): πρώτα super().__init__(), μετά self.image = pygame.image.load(\"gift.png\").convert_alpha() και self.rect = self.image.get_rect(topleft=(x, y)). Η update(self) ρίχνει το δώρο 3 px προς τα κάτω. Ο βρόχος είναι έτοιμος: gifts.update() και gifts.draw(screen).",
+          ex: "Ένα δώρο πέφτει αργά από το πάνω μέρος του παραθύρου, στη μέση.",
+          starter: "import pygame\n\n\nclass Gift(pygame.sprite.Sprite):\n    def __init__(self, x, y):\n        pass\n\n    def update(self):\n        pass\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Η πρώτη Sprite\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\n\ngift = Gift(304, 0)\ngifts = pygame.sprite.Group(gift)\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    gifts.update()                 # καλεί την update() κάθε sprite\n\n    screen.blit(background, (0, 0))\n    gifts.draw(screen)             # blit(sprite.image, sprite.rect) για κάθε sprite\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στον __init__: super().__init__(), self.image = pygame.image.load(\"gift.png\").convert_alpha(), self.rect = self.image.get_rect(topleft=(x, y)). Στην update: self.rect.y += 3",
+          tests: [{ name: "το δώρο πέφτει", frames: 30, quitAt: 25,
+          expect: function (g) {
+          var a = g.img(10, "gift.png"), b = g.img(20, "gift.png");
+          if (!a || !b) return ["Δεν βρήκα το δώρο gift.png στο παράθυρο: η κλάση θέλει self.image και self.rect."];
+          return [a.r[0] !== 304 && "Το Gift(304, 0) θέλει x = 304, είναι " + a.r[0] + ".",
+                  b.r[1] - a.r[1] !== 30 && "Σε 10 καρέ περίμενα να πέσει 30 px (3 ανά καρέ), έπεσε " + (b.r[1] - a.r[1]) + "."]; } },
+                  { name: "η κλάση μόνη της", frames: 5, has: ["🔎 True (40, 50, 32, 32) 56"],
+          post: "_g = Gift(40, 50)\nprint('🔎', isinstance(_g, pygame.sprite.Sprite), tuple(_g.rect), end=' ')\n_g.update(); _g.update()\nprint(_g.rect.y)\n" }],
+          need: [{ re: /class\s+Gift\s*\(\s*pygame\.sprite\.Sprite\s*\)/, msg: "Θέλει class Gift(pygame.sprite.Sprite)." }, { re: /super\(\)\.__init__\(\)/, msg: "Στον __init__ θέλει πρώτα super().__init__()." }] },
+        { id: "m12_09", tag: "Άσκηση", title: "Ομάδα από δώρα και kill()", pg: true,
+          desc: "Με for i in range(5) πρόσθεσε στην ομάδα 5 δώρα: gifts.add(Gift(60 + i * 120, -i * 60)). Τα δώρα πέφτουν 4 px ανά καρέ. Μόλις ένα βγει από κάτω (self.rect.top > 480), σβήνει τον εαυτό του με self.kill(): φεύγει από την ομάδα και δεν σχεδιάζεται ξανά. Γράψε πάνω αριστερά «Δώρα: N», όπου N = len(gifts).",
+          ex: "Πέντε δώρα πέφτουν το ένα μετά το άλλο. Ο μετρητής πάνω αριστερά κατεβαίνει 5, 4, 3… ως το 0, καθώς βγαίνουν από κάτω.",
+          starter: "import pygame\n\n\nclass Gift(pygame.sprite.Sprite):\n    def __init__(self, x, y):\n        super().__init__()\n        self.image = pygame.image.load(\"gift.png\").convert_alpha()\n        self.rect = self.image.get_rect(topleft=(x, y))\n\n    def update(self):\n        self.rect.y += 4\n        # 1. αν βγήκε από κάτω, σβήσε το sprite\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Πέντε δώρα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nfont = pygame.font.SysFont(None, 36)\n\ngifts = pygame.sprite.Group()\n# 2. πέντε δώρα με for\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    gifts.update()\n\n    screen.blit(background, (0, 0))\n    gifts.draw(screen)\n    # 3. «Δώρα: N» στο (10, 10)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στην update: if self.rect.top > 480: self.kill(). Πριν από το while: for i in range(5): gifts.add(Gift(60 + i * 120, -i * 60)). Κείμενο: text = font.render(f\"Δώρα: {len(gifts)}\", True, (255, 255, 255)) και screen.blit(text, (10, 10))",
+          tests: [{ name: "πέφτουν και σβήνουν", frames: 230,
+          expect: function (g) {
+          var a = g.imgs(3, "gift.png"), z = g.imgs(-1, "gift.png"), t1 = g.texts(3), t2 = g.texts(-1);
+          var xs = a.map(function (o) { return o.r[0]; }).sort(function (p, q) { return p - q; }).join();
+          return [a.length !== 5 && "Στην αρχή περίμενα 5 δώρα στην ομάδα, βρήκα " + a.length + ".",
+                  a.length === 5 && xs !== "60,180,300,420,540" && "Τα δώρα θέλουν x = 60 + i * 120: 60, 180, 300, 420, 540.",
+                  t1.indexOf("Δώρα: 5") < 0 && "Στην αρχή περίμενα το κείμενο «Δώρα: 5», βρήκα " + (t1.length ? "«" + t1.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  z.length && "Μετά από 230 καρέ όλα τα δώρα έχουν βγει από κάτω, αλλά σχεδιάζονται ακόμα " + z.length + ": θέλει self.kill() όταν self.rect.top > 480.",
+                  t2.indexOf("Δώρα: 0") < 0 && "Στο τέλος περίμενα «Δώρα: 0», βρήκα " + (t2.length ? "«" + t2.join("», «") + "»" : "κανένα κείμενο") + "."]; } }],
+          need: [{ re: /\.kill\s*\(\s*\)/, msg: "Θέλει self.kill() όταν το δώρο βγει από κάτω." }] },
+        { id: "m12_10", tag: "Μέτριο", title: "Ένα δώρο κάθε δευτερόλεπτο", pg: true,
+          desc: "Φτιάξε δικό σου συμβάν: SPAWN = pygame.USEREVENT + 1, και πριν από τον βρόχο pygame.time.set_timer(SPAWN, 1000): το pygame θα το στέλνει μόνο του κάθε 1000 ms. Μέσα στο for event, όταν event.type == SPAWN, πρόσθεσε στην ομάδα ένα Gift(random.randint(0, 608), -32).",
+          ex: "Κάθε δευτερόλεπτο ένα νέο δώρο ξεκινά να πέφτει από τυχαίο σημείο, πάνω από το παράθυρο.",
+          starter: "import pygame\nimport random\n\n\nclass Gift(pygame.sprite.Sprite):\n    def __init__(self, x, y):\n        super().__init__()\n        self.image = pygame.image.load(\"gift.png\").convert_alpha()\n        self.rect = self.image.get_rect(topleft=(x, y))\n\n    def update(self):\n        self.rect.y += 3\n        if self.rect.top > 480:\n            self.kill()\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Βροχή από δώρα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\n\ngifts = pygame.sprite.Group()\n# 1. SPAWN = δικό μας συμβάν, και χρονόμετρο κάθε 1000 ms\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # 2. ήρθε το SPAWN: νέο δώρο σε τυχαίο x\n\n    gifts.update()\n\n    screen.blit(background, (0, 0))\n    gifts.draw(screen)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Πριν από το while: SPAWN = pygame.USEREVENT + 1 και pygame.time.set_timer(SPAWN, 1000). Στο for: elif event.type == SPAWN: gifts.add(Gift(random.randint(0, 608), -32))",
+          tests: [{ name: "3 δευτερόλεπτα και κάτι", frames: 200,
+          expect: function (g) {
+          var a = g.imgs(30, "gift.png"), b = g.imgs(-1, "gift.png");
+          return [a.length && "Στο πρώτο δευτερόλεπτο δεν πρέπει να υπάρχει ακόμα δώρο: το πρώτο έρχεται με το πρώτο SPAWN, στα 1000 ms.",
+                  b.length !== 3 && "Μετά από 3,3 δευτερόλεπτα (200 καρέ με 60 FPS) περίμενα 3 δώρα, βρήκα " + b.length + ".",
+                  b.some(function (o) { return o.r[0] < 0 || o.r[0] > 608; }) && "Το x κάθε δώρου θέλει random.randint(0, 608)."]; } },
+                  { name: "με «στημένο» random: x = 100", frames: 140, setup: "import random as _r\n_r.randint = lambda a, b: 100\n",
+          expect: function (g) {
+          var b = g.imgs(-1, "gift.png");
+          return [b.length !== 2 && "Μετά από 140 καρέ περίμενα 2 δώρα, βρήκα " + b.length + ".",
+                  b.some(function (o) { return o.r[0] !== 100; }) && "Το random.randint έδωσε 100, αλλά κάποιο δώρο δεν είναι στο x = 100: θέλει Gift(random.randint(0, 608), -32).",
+                  b.length === 2 && Math.abs(Math.max(b[0].r[1], b[1].r[1]) - 208) > 8 && "Τα δώρα θέλουν να ξεκινούν από y = -32 και να πέφτουν 3 px ανά καρέ."]; } }],
+          need: [{ re: /set_timer\s*\(/, msg: "Θέλει pygame.time.set_timer(SPAWN, 1000)." }, { re: /USEREVENT/, msg: "Το δικό σου συμβάν: SPAWN = pygame.USEREVENT + 1." }] },
+        { id: "m12_11", tag: "Μέτριο", title: "Πιάσε τα δώρα: spritecollide", pg: true,
+          desc: "Ο Άγιος είναι πια Sprite (κλάση Player, έτοιμη) και τα δώρα πέφτουν από τυχαία σημεία. Μετά τα update, βρες ποια δώρα ακουμπά: caught = pygame.sprite.spritecollide(player, gifts, True). Το True τα σβήνει από την ομάδα. Ανέβασε το score κατά len(caught) και δείξε «Σκορ: N» στο (10, 10).",
+          ex: "Τα δώρα πέφτουν. Όσα πιάνει ο Άγιος εξαφανίζονται και το σκορ πάνω αριστερά ανεβαίνει.",
+          starter: "import pygame\nimport random\n\n\nclass Player(pygame.sprite.Sprite):\n    def __init__(self):\n        super().__init__()\n        self.image = pygame.image.load(\"santa.png\").convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(320, 460))\n\n    def update(self):\n        keys = pygame.key.get_pressed()\n        if keys[pygame.K_LEFT]:\n            self.rect.x -= 6\n        if keys[pygame.K_RIGHT]:\n            self.rect.x += 6\n        self.rect.clamp_ip(pygame.Rect(0, 0, 640, 480))\n\n\nclass Gift(pygame.sprite.Sprite):\n    def __init__(self, x):\n        super().__init__()\n        self.image = pygame.image.load(\"gift.png\").convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(x, 0))\n\n    def update(self):\n        self.rect.y += 5\n        if self.rect.top > 480:\n            self.kill()\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Πιάσε τα δώρα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nfont = pygame.font.SysFont(None, 36)\n\nplayer = Player()\ngifts = pygame.sprite.Group()\nSPAWN = pygame.USEREVENT + 1\npygame.time.set_timer(SPAWN, 1000)\nscore = 0\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        elif event.type == SPAWN:\n            gifts.add(Gift(random.randint(20, 620)))\n\n    player.update()\n    gifts.update()\n    # 1. ποια δώρα ακουμπά ο Άγιος; (και σβήσ' τα)\n\n    # 2. το σκορ ανεβαίνει όσα είναι τα δώρα που έπιασε\n\n    screen.blit(background, (0, 0))\n    gifts.draw(screen)\n    screen.blit(player.image, player.rect)\n    # 3. «Σκορ: N» στο (10, 10)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "caught = pygame.sprite.spritecollide(player, gifts, True) και score += len(caught). Σκορ: text = font.render(f\"Σκορ: {score}\", True, (255, 255, 255)) και screen.blit(text, (10, 10))",
+          tests: [{ name: "τα δώρα πέφτουν πάνω του", frames: 240, setup: "import random as _r\n_r.randint = lambda a, b: 320\n",
+          expect: function (g) {
+          var t = g.texts(-1), p = g.img(-1, "santa.png"), under = g.imgs(-1, "gift.png").filter(function (o) { return o.r[1] > 380; });
+          return [t.indexOf("Σκορ: 2") < 0 && "Δύο δώρα έπεσαν πάνω στον Άγιο: περίμενα «Σκορ: 2», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  under.length && "Τα δώρα που έπιασε ο Άγιος σχεδιάζονται ακόμα: θέλει spritecollide(player, gifts, True), με True."]; } },
+                  { name: "τα δώρα πέφτουν μακριά", frames: 240, setup: "import random as _r\n_r.randint = lambda a, b: 40\n",
+          expect: function (g) {
+          var t = g.texts(-1);
+          return [t.indexOf("Σκορ: 0") < 0 && "Ο Άγιος δεν έπιασε κανένα δώρο: περίμενα «Σκορ: 0», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + "."]; } },
+                  { name: "τρέχω αριστερά να τα πιάσω", frames: 240, setup: "import random as _r\n_r.randint = lambda a, b: 40\n", keys: [[2, "down", "LEFT"]],
+          expect: function (g) {
+          var t = g.texts(-1);
+          return [t.indexOf("Σκορ: 2") < 0 && "Ο Άγιος πήγε αριστερά, κάτω από τα δώρα: περίμενα «Σκορ: 2», βρήκα " + (t.length ? "«" + t.join("», «") + "»" : "κανένα κείμενο") + "."]; } }],
+          need: [{ re: /spritecollide\s*\(/, msg: "Θέλει pygame.sprite.spritecollide(player, gifts, True)." }] },
+        { id: "m12_12", tag: "Άσκηση", title: "Ήχοι και μουσική", pg: true,
+          desc: "Πριν από τον βρόχο: pygame.mixer.music.load(\"jingle.wav\") και pygame.mixer.music.play(-1), δηλαδή μουσική που ξαναρχίζει για πάντα. Φόρτωσε και τον ήχο bell = pygame.mixer.Sound(\"bell.wav\"). Με κάθε πάτημα του Space (KEYDOWN): bell.play(). Με το M η μουσική σταματά με pygame.mixer.music.pause() ή ξαναπαίζει με unpause(): κράτα το στη μεταβλητή music_on. Γράψε «Μουσική: ναι» ή «Μουσική: όχι» στο (20, 20).",
+          ex: "Ακούγεται χριστουγεννιάτικη μουσική. Το Space χτυπά ένα καμπανάκι και το M σταματά ή ξαναβάζει τη μουσική. (Στο site: 🔊 πάνω δεξιά στο παράθυρο για σίγαση.)",
+          starter: "import pygame\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Καμπανάκια\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nfont = pygame.font.SysFont(None, 40)\n# 1. μουσική jingle.wav που παίζει για πάντα, και ο ήχος bell.wav\n\nmusic_on = True\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        elif event.type == pygame.KEYDOWN:\n            pass\n            # 2. Space: καμπανάκι · M: pause / unpause\n\n    screen.blit(background, (0, 0))\n    # 3. «Μουσική: ναι» ή «Μουσική: όχι» στο (20, 20)\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Πριν από το while: pygame.mixer.music.load(\"jingle.wav\"), pygame.mixer.music.play(-1), bell = pygame.mixer.Sound(\"bell.wav\"). Στο KEYDOWN: if event.key == pygame.K_SPACE: bell.play(), elif event.key == pygame.K_m: if music_on: pygame.mixer.music.pause() και music_on = False, else: unpause() και music_on = True",
+          tests: [{ name: "μουσική, 2 καμπανάκια, M δύο φορές", frames: 60, keys: [[10, "tap", "SPACE"], [16, "tap", "SPACE"], [25, "tap", "m"], [45, "tap", "m"]],
+          expect: function (g) {
+          var m = g.music, play = m.filter(function (x) { return x.op === "play"; })[0], bells = g.sounds.filter(function (x) { return x.n === "bell.wav"; });
+          var p = m.filter(function (x) { return x.op === "pause"; }), u = m.filter(function (x) { return x.op === "unpause"; });
+          var t1 = g.texts(5), t2 = g.texts(35), t3 = g.texts(-1);
+          return [!play && "Δεν ξεκίνησε μουσική: θέλει pygame.mixer.music.load(\"jingle.wav\") και pygame.mixer.music.play(-1).",
+                  play && play.n !== "jingle.wav" && "Η μουσική θέλει το αρχείο jingle.wav.",
+                  play && play.loops !== -1 && "Η μουσική θέλει play(-1), για να ξαναρχίζει για πάντα.",
+                  bells.length !== 2 && "Πάτησα 2 φορές το Space: περίμενα 2 καμπανάκια (bell.play()), άκουσα " + bells.length + ".",
+                  (p.length !== 1 || u.length !== 1) && "Πάτησα M δύο φορές: περίμενα μία pause() και μία unpause(), βρήκα " + p.length + " pause και " + u.length + " unpause.",
+                  t1.indexOf("Μουσική: ναι") < 0 && "Στην αρχή περίμενα «Μουσική: ναι».",
+                  t2.indexOf("Μουσική: όχι") < 0 && "Μετά το πρώτο M περίμενα «Μουσική: όχι», βρήκα " + (t2.length ? "«" + t2.join("», «") + "»" : "κανένα κείμενο") + ".",
+                  t3.indexOf("Μουσική: ναι") < 0 && "Μετά το δεύτερο M περίμενα πάλι «Μουσική: ναι»."]; } }],
+          need: [{ re: /mixer\.Sound\s*\(/, msg: "Θέλει bell = pygame.mixer.Sound(\"bell.wav\")." }, { re: /mixer\.music\.play\s*\(/, msg: "Θέλει pygame.mixer.music.play(-1)." }] },
+        { id: "m12_13", tag: "Δύσκολο", title: "Κινούμενος Άγιος: δύο καρέ", pg: true,
+          desc: "Το κινούμενο σχέδιο είναι εικόνες που εναλλάσσονται. Στον __init__ της Player: self.frames = [οι santa_1.png και santa_2.png με convert_alpha], self.step = 0 και self.image = self.frames[0]. Στην update, όσο κρατάς ← ή →: self.step += 1 και self.image = self.frames[(self.step // 10) % 2], δηλαδή αλλάζει εικόνα κάθε 10 καρέ. Όταν ο Άγιος στέκεται, self.image = self.frames[0].",
+          ex: "Όσο ο Άγιος περπατά, τα πόδια του κουνιούνται. Όταν σταματά, στέκεται ακίνητος.",
+          starter: "import pygame\n\n\nclass Player(pygame.sprite.Sprite):\n    def __init__(self):\n        super().__init__()\n        # 1. self.frames: λίστα με τις δύο εικόνες, self.step = 0\n        self.image = pygame.image.load(\"santa_1.png\").convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(320, 460))\n\n    def update(self):\n        keys = pygame.key.get_pressed()\n        moving = False\n        if keys[pygame.K_LEFT]:\n            self.rect.x -= 4\n            moving = True\n        if keys[pygame.K_RIGHT]:\n            self.rect.x += 4\n            moving = True\n        self.rect.clamp_ip(pygame.Rect(0, 0, 640, 480))\n        # 2. αν κινείται: step + 1 και η εικόνα του step · αλλιώς η πρώτη εικόνα\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Περπάτημα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\n\nplayer = Player()\nplayers = pygame.sprite.GroupSingle(player)\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    players.update()\n\n    screen.blit(background, (0, 0))\n    players.draw(screen)\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στον __init__: self.frames = [pygame.image.load(\"santa_1.png\").convert_alpha(), pygame.image.load(\"santa_2.png\").convert_alpha()], self.step = 0, self.image = self.frames[0]. Στο τέλος της update: if moving: self.step += 1 και self.image = self.frames[(self.step // 10) % 2], else: self.image = self.frames[0]",
+          tests: [{ name: "περπατά δεξιά και σταματά", frames: 100, keys: [[5, "down", "RIGHT"], [66, "up", "RIGHT"]],
+          expect: function (g) {
+          var seq = [], sw = 0, runs = [], cur = 0;
+          for (var n = 8; n <= 64; n++) { var o = g.imgs(n).filter(function (x) { return /^santa_[12]\.png$/.test(x.img); })[0]; seq.push(o ? o.img : "-"); }
+          for (var i = 1; i < seq.length; i++) { cur++; if (seq[i] !== seq[i - 1]) { sw++; runs.push(cur); cur = 0; } }
+          var still = [];
+          for (var m = 75; m <= 95; m++) { var s = g.imgs(m).filter(function (x) { return /^santa_[12]\.png$/.test(x.img); })[0]; still.push(s ? s.img : "-"); }
+          var mid = runs.slice(1);
+          return [seq.indexOf("-") >= 0 && "Δεν βρήκα τον Άγιο (santa_1.png ή santa_2.png) σε κάθε καρέ.",
+                  sw < 4 && "Όσο περπατά (≈60 καρέ), η εικόνα θέλει να αλλάζει κάθε 10 καρέ: άλλαξε μόνο " + sw + " φορές.",
+                  mid.some(function (r) { return r < 8 || r > 12; }) && "Η εικόνα θέλει να αλλάζει κάθε 10 καρέ: self.frames[(self.step // 10) % 2].",
+                  still.some(function (x) { return x !== "santa_1.png"; }) && "Όταν ο Άγιος σταματήσει, θέλει self.image = self.frames[0] (santa_1.png)."]; } }],
+          need: [{ re: /self\.frames/, msg: "Θέλει λίστα self.frames με τις δύο εικόνες." }] },
+        { id: "m12_14", tag: "Δύσκολο", title: "Δώρο ή κάρβουνο; Κληρονομικότητα", pg: true,
+          desc: "Η κλάση FallingItem(pygame.sprite.Sprite) είναι έτοιμη: φορτώνει την εικόνα της, πέφτει με self.speed και σβήνει από κάτω. Γράψε δύο υποκλάσεις της: Gift(FallingItem) με εικόνα gift.png, ταχύτητα 4 και self.points = 1, και Coal(FallingItem) με εικόνα coal.png, ταχύτητα 6 και self.points = -2. Ο __init__(self, x) καλεί super().__init__(όνομα, x, ταχύτητα). Στον βρόχο: για κάθε item που πιάνει ο Άγιος, score += item.points.",
+          ex: "Πέφτουν δύο δώρα και ένα κάρβουνο, ξανά και ξανά, πάνω στον Άγιο. Τα δώρα δίνουν +1, το κάρβουνο −2.",
+          starter: "import pygame\n\n\nclass Player(pygame.sprite.Sprite):\n    def __init__(self):\n        super().__init__()\n        self.image = pygame.image.load(\"santa.png\").convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(320, 460))\n\n    def update(self):\n        keys = pygame.key.get_pressed()\n        if keys[pygame.K_LEFT]:\n            self.rect.x -= 6\n        if keys[pygame.K_RIGHT]:\n            self.rect.x += 6\n        self.rect.clamp_ip(pygame.Rect(0, 0, 640, 480))\n\n\nclass FallingItem(pygame.sprite.Sprite):\n    def __init__(self, image_name, x, speed):\n        super().__init__()\n        self.image = pygame.image.load(image_name).convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(x, 0))\n        self.speed = speed\n\n    def update(self):\n        self.rect.y += self.speed\n        if self.rect.top > 480:\n            self.kill()\n\n\n# 1. class Gift(FallingItem) και class Coal(FallingItem)\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Δώρο ή κάρβουνο;\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nfont = pygame.font.SysFont(None, 36)\n\nplayer = Player()\nitems = pygame.sprite.Group()\nSPAWN = pygame.USEREVENT + 1\npygame.time.set_timer(SPAWN, 1000)\ncount = 0\nscore = 0\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        elif event.type == SPAWN:\n            count += 1\n            if count % 3 == 0:              # κάθε τρίτο: κάρβουνο\n                items.add(Coal(320))\n            else:\n                items.add(Gift(320))\n\n    player.update()\n    items.update()\n    # 2. για κάθε item που πιάνει ο Άγιος: score += item.points\n\n    screen.blit(background, (0, 0))\n    items.draw(screen)\n    screen.blit(player.image, player.rect)\n    text = font.render(f\"Σκορ: {score}\", True, (255, 255, 255))\n    screen.blit(text, (10, 10))\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "class Gift(FallingItem): def __init__(self, x): super().__init__(\"gift.png\", x, 4) και self.points = 1. Το ίδιο η Coal με \"coal.png\", 6 και -2. Στον βρόχο: for item in pygame.sprite.spritecollide(player, items, True): score += item.points",
+          tests: [{ name: "δύο δώρα και ένα κάρβουνο", frames: 270,
+          expect: function (g) {
+          var a = g.texts(235).join(" | "), b = g.texts(-1).join(" | ");
+          var coal = false;
+          for (var n = 1; n <= g.frames; n++) if (g.img(n, "coal.png")) { coal = true; break; }
+          return [!coal && "Δεν είδα ποτέ κάρβουνο (coal.png): η Coal θέλει super().__init__(\"coal.png\", x, 6).",
+                  !/Σκορ: 2/.test(a) && "Μετά από δύο δώρα περίμενα «Σκορ: 2», βρήκα «" + a + "».",
+                  !/Σκορ: 0/.test(b) && "Μετά και το κάρβουνο (−2) περίμενα «Σκορ: 0», βρήκα «" + b + "»."]; } },
+                  { name: "οι κλάσεις μόνες τους", frames: 5, has: ["🔎 True True 1 4 -2 6 (100, 0)"],
+          post: "_g = Gift(100)\n_c = Coal(100)\nprint('🔎', isinstance(_g, FallingItem), isinstance(_c, FallingItem), _g.points, _g.speed, _c.points, _c.speed, _g.rect.midbottom)\n" }],
+          need: [{ re: /class\s+Gift\s*\(\s*FallingItem\s*\)/, msg: "Θέλει class Gift(FallingItem)." }, { re: /class\s+Coal\s*\(\s*FallingItem\s*\)/, msg: "Θέλει class Coal(FallingItem)." }] },
+        { id: "m12_15", tag: "Ο στόχος", title: "Μάζεψε τα δώρα", pg: true,
+          desc: "Το χριστουγεννιάτικο παιχνίδι! Οι κλάσεις και οι εικόνες είναι έτοιμες. 1. Χρονόμετρα: GIFT_EVENT κάθε 800 ms και COAL_EVENT κάθε 2500 ms. 2. Σε κάθε GIFT_EVENT ένα Gift(random.randint(20, 620)) στην ομάδα gifts, σε κάθε COAL_EVENT ένα Coal(random.randint(20, 620)) στην coals. 3. Για κάθε δώρο που πιάνει ο Άγιος: score += 1 και pickup.play(). Για κάθε κάρβουνο: lives -= 1 και hit.play(). 4. Όταν οι ζωές γίνουν 0: game_over = True, η μουσική σταματά (pygame.mixer.music.stop()) και game_over_sound.play(), μία φορά. Μετά το game over τίποτα δεν κινείται. 5. Σχεδίαση: «Σκορ: N» στο (10, 10), μία καρδιά heart.png για κάθε ζωή στο (606 - i * 30, 10), και «Game Over» στο κέντρο όταν τελειώσει.",
+          ex: "Χιονισμένο χωριό, χριστουγεννιάτικη μουσική. Δώρα και κάρβουνα πέφτουν από τον ουρανό. Μαζεύεις δώρα με τα βελάκια και αποφεύγεις τα κάρβουνα. Με 3 κάρβουνα: «Game Over».",
+          starter: "import pygame\nimport random\n\nGIFT_IMAGES = [\"gift.png\", \"gift_blue.png\", \"gift_green.png\"]\nWHITE = (255, 255, 255)\nYELLOW = (255, 220, 0)\n\n\nclass Player(pygame.sprite.Sprite):\n    def __init__(self):\n        super().__init__()\n        self.image = pygame.image.load(\"santa.png\").convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(320, 460))\n\n    def update(self):\n        keys = pygame.key.get_pressed()\n        if keys[pygame.K_LEFT]:\n            self.rect.x -= 6\n        if keys[pygame.K_RIGHT]:\n            self.rect.x += 6\n        self.rect.clamp_ip(pygame.Rect(0, 0, 640, 480))\n\n\nclass FallingItem(pygame.sprite.Sprite):\n    def __init__(self, image_name, x, speed):\n        super().__init__()\n        self.image = pygame.image.load(image_name).convert_alpha()\n        self.rect = self.image.get_rect(midbottom=(x, 0))\n        self.speed = speed\n\n    def update(self):\n        self.rect.y += self.speed\n        if self.rect.top > 480:\n            self.kill()\n\n\nclass Gift(FallingItem):\n    def __init__(self, x):\n        super().__init__(random.choice(GIFT_IMAGES), x, 4)\n\n\nclass Coal(FallingItem):\n    def __init__(self, x):\n        super().__init__(\"coal.png\", x, 6)\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Μάζεψε τα δώρα\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\nheart = pygame.image.load(\"heart.png\").convert_alpha()\nfont = pygame.font.SysFont(None, 36)\nbig = pygame.font.SysFont(None, 80)\npickup = pygame.mixer.Sound(\"pickup.wav\")\nhit = pygame.mixer.Sound(\"hit.wav\")\ngame_over_sound = pygame.mixer.Sound(\"gameover.wav\")\npygame.mixer.music.load(\"jingle.wav\")\npygame.mixer.music.play(-1)\n\nplayer = Player()\ngifts = pygame.sprite.Group()\ncoals = pygame.sprite.Group()\nGIFT_EVENT = pygame.USEREVENT + 1\nCOAL_EVENT = pygame.USEREVENT + 2\n# 1. χρονόμετρα για δώρα (800 ms) και κάρβουνα (2500 ms)\n\nscore = 0\nlives = 3\ngame_over = False\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n        # 2. νέο δώρο / νέο κάρβουνο σε τυχαίο x (20 έως 620)\n\n    if not game_over:\n        player.update()\n        gifts.update()\n        coals.update()\n        # 3. δώρα που πιάνει: σκορ και ήχος · κάρβουνα: ζωές και ήχος\n\n        # 4. τέλος του παιχνιδιού, μία φορά\n        pass\n\n    screen.blit(background, (0, 0))\n    gifts.draw(screen)\n    coals.draw(screen)\n    screen.blit(player.image, player.rect)\n    # 5. σκορ, καρδιές, «Game Over»\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "1: pygame.time.set_timer(GIFT_EVENT, 800) και pygame.time.set_timer(COAL_EVENT, 2500). 2: elif event.type == GIFT_EVENT: gifts.add(Gift(random.randint(20, 620))), το ίδιο για COAL_EVENT. 3: for gift in pygame.sprite.spritecollide(player, gifts, True): score += 1 και pickup.play(), το ίδιο για τα coals με lives -= 1 και hit.play(). 4: if lives <= 0: game_over = True, pygame.mixer.music.stop(), game_over_sound.play(). 5: for i in range(lives): screen.blit(heart, (606 - i * 30, 10))",
+          tests: [{ name: "όλα πέφτουν πάνω σου ως το τέλος", frames: 600, setup: "import random as _r\n_r.randint = lambda a, b: 320\n",
+          expect: function (g) {
+          var t = g.texts(-1).join(" | "), m = /Σκορ: (\d+)/.exec(t), sc = m ? +m[1] : -1;
+          var pick = g.sounds.filter(function (x) { return x.n === "pickup.wav"; }).length, hits = g.sounds.filter(function (x) { return x.n === "hit.wav"; }).length;
+          var go = g.sounds.filter(function (x) { return x.n === "gameover.wav"; }).length, stop = g.music.filter(function (x) { return x.op === "stop"; }).length;
+          var h1 = g.imgs(100, "heart.png").length, h2 = g.imgs(300, "heart.png").length, h3 = g.imgs(-1, "heart.png").length, c = false;
+          for (var n = 1; n <= g.frames; n++) if (g.img(n, "coal.png")) { c = true; break; }
+          return [!c && "Δεν έπεσε κανένα κάρβουνο: θέλει set_timer(COAL_EVENT, 2500) και coals.add(Coal(…)) στο COAL_EVENT.",
+                  sc < 5 && "Τα δώρα έπεφταν πάνω στον Άγιο: περίμενα σκορ τουλάχιστον 5, βρήκα «" + t + "».",
+                  sc >= 0 && pick !== sc && "Κάθε δώρο θέλει έναν ήχο pickup.play(): σκορ " + sc + ", ήχοι " + pick + ".",
+                  hits !== 3 && "Τρία κάρβουνα έπεσαν πάνω στον Άγιο: περίμενα 3 φορές hit.play(), άκουσα " + hits + ".",
+                  (h1 !== 3 || h2 !== 2 || h3 !== 0) && "Οι καρδιές θέλουν να είναι όσες οι ζωές (3, μετά 2, …, 0): βρήκα " + h1 + ", μετά " + h2 + ", στο τέλος " + h3 + ".",
+                  !/game over/i.test(t) && "Με 0 ζωές περίμενα «Game Over» στο κέντρο.",
+                  go !== 1 && "Ο ήχος gameover.wav θέλει να παίξει μία φορά, έπαιξε " + go + ".",
+                  !stop && "Στο game over η μουσική θέλει pygame.mixer.music.stop()."]; } },
+                  { name: "όλα πέφτουν μακριά", frames: 400, setup: "import random as _r\n_r.randint = lambda a, b: 600\n",
+          expect: function (g) {
+          var t = g.texts(-1).join(" | "), gifts = 0;
+          for (var n = 1; n <= g.frames; n++) gifts = Math.max(gifts, g.imgs(n).filter(function (o) { return /^gift/.test(o.img); }).length);
+          return [!gifts && "Δεν έπεσε κανένα δώρο: θέλει set_timer(GIFT_EVENT, 800) και gifts.add(Gift(…)) στο GIFT_EVENT.",
+                  !/Σκορ: 0/.test(t) && "Τίποτα δεν έπεσε πάνω στον Άγιο: περίμενα «Σκορ: 0», βρήκα «" + t + "».",
+                  g.imgs(-1, "heart.png").length !== 3 && "Χωρίς κάρβουνα οι καρδιές μένουν 3.",
+                  /game over/i.test(t) && "Δεν έχασα ζωή, δεν έπρεπε να βγει «Game Over»."]; } }],
+          need: [{ re: /spritecollide\s*\(/, msg: "Οι συγκρούσεις θέλουν pygame.sprite.spritecollide(…)." }, { re: /set_timer\s*\(/, msg: "Θέλει pygame.time.set_timer(…) για δώρα και κάρβουνα." }] },
+        { id: "m12_16", tag: "Για το σπίτι", title: "Χριστουγεννιάτικη κάρτα", pg: true,
+          desc: "Η κλάση Snowflake(pygame.sprite.Sprite) έχει εικόνα snowflake.png, τυχαία θέση (x από 0 έως 640, y από 0 έως 480) και τυχαία ταχύτητα self.speed από 1 έως 3. Στην update πέφτει κατά speed, και όταν βγει από κάτω (rect.top > 480) ξαναρχίζει από πάνω: rect.bottom = 0 και νέο τυχαίο x. Φτιάξε 60 νιφάδες σε μια ομάδα. Σχεδίαση: φόντο, το δέντρο tree.png με midbottom (320, 440), οι νιφάδες, και το κείμενο «Καλά Χριστούγεννα!» κεντραρισμένο στο (320, 60).",
+          ex: "Μια κάρτα που κινείται: χιόνι πέφτει πάνω στο χωριό, στη μέση ένα στολισμένο δέντρο, και από πάνω «Καλά Χριστούγεννα!».",
+          starter: "import pygame\nimport random\n\n\nclass Snowflake(pygame.sprite.Sprite):\n    def __init__(self):\n        super().__init__()\n        # εικόνα, τυχαία θέση, τυχαία ταχύτητα\n\n    def update(self):\n        pass\n\n\npygame.init()\nscreen = pygame.display.set_mode((640, 480))\npygame.display.set_caption(\"Καλά Χριστούγεννα!\")\nclock = pygame.time.Clock()\nbackground = pygame.image.load(\"background.png\").convert()\ntree = pygame.image.load(\"tree.png\").convert_alpha()\nfont = pygame.font.SysFont(None, 64)\n\nsnow = pygame.sprite.Group()\n# 60 νιφάδες\n\nrunning = True\nwhile running:\n    for event in pygame.event.get():\n        if event.type == pygame.QUIT:\n            running = False\n\n    snow.update()\n\n    screen.blit(background, (0, 0))\n    # δέντρο, νιφάδες, κείμενο\n\n    pygame.display.flip()\n    clock.tick(60)\n\npygame.quit()\n",
+          hint: "Στον __init__: self.image = pygame.image.load(\"snowflake.png\").convert_alpha(), self.rect = self.image.get_rect(center=(random.randint(0, 640), random.randint(0, 480))), self.speed = random.randint(1, 3). Στην update: self.rect.y += self.speed και if self.rect.top > 480: self.rect.bottom = 0, self.rect.centerx = random.randint(0, 640). Κείμενο: screen.blit(text, text.get_rect(center=(320, 60)))",
+          tests: [{ name: "60 νιφάδες, δέντρο, ευχή", frames: 320,
+          expect: function (g) {
+          var a = g.imgs(10, "snowflake.png"), b = g.imgs(11, "snowflake.png"), z = g.imgs(-1, "snowflake.png"), t = g.img(-1, "tree.png");
+          var txt = g.ops(-1).filter(function (o) { return o.k === "blit" && o.text === "Καλά Χριστούγεννα!"; })[0];
+          if (a.length !== 60) return ["Περίμενα 60 νιφάδες snowflake.png, βρήκα " + a.length + "."];
+          var down = 0;
+          for (var i = 0; i < 60 && i < b.length; i++) { var d = b[i].r[1] - a[i].r[1]; if (d >= 1 && d <= 3) down++; }
+          var inside = z.every(function (o) { return o.r[1] >= -16 && o.r[1] <= 484; });
+          return [down < 55 && "Από καρέ σε καρέ κάθε νιφάδα θέλει να πέφτει κατά speed (1 έως 3).",
+                  z.length !== 60 && "Μετά από 320 καρέ περίμενα πάλι 60 νιφάδες, βρήκα " + z.length + ": όταν βγει από κάτω δεν σβήνει, ξαναρχίζει από πάνω.",
+                  !inside && "Κάποιες νιφάδες βγήκαν από το παράθυρο και δεν γύρισαν: όταν rect.top > 480, θέλει rect.bottom = 0.",
+                  !t && "Λείπει το δέντρο tree.png.",
+                  t && (t.r[0] !== 288 || t.r[1] !== 344) && "Το δέντρο θέλει midbottom (320, 440), δηλαδή πάνω αριστερή γωνία (288, 344).",
+                  !txt && "Λείπει το κείμενο «Καλά Χριστούγεννα!».",
+                  txt && Math.abs(txt.r[0] + txt.r[2] / 2 - 320) > 1 && "Το κείμενο θέλει κέντρο (320, 60): text.get_rect(center=(320, 60))."]; } }],
+          need: [{ re: /class\s+Snowflake\s*\(\s*pygame\.sprite\.Sprite\s*\)/, msg: "Θέλει class Snowflake(pygame.sprite.Sprite)." }] }
+
+      ]
     }
   ];
 
@@ -1679,12 +1970,23 @@
       if (/display Surface quit/.test(m)) return "Σχεδιάζεις στο παράθυρο αφού έκλεισε με pygame.quit(). Βάλε το pygame.quit() μετά το while, και στο QUIT άλλαξε μόνο running = False.";
       if (/font not initialized/.test(m)) return "Η γραμματοσειρά θέλει πρώτα pygame.init() (στην αρχή του προγράμματος).";
       if (/Display mode not set/.test(m)) return "Λείπει το παράθυρο: screen = pygame.display.set_mode((640, 480)) πριν από το flip().";
-      return "";
+      if (/No video mode has been set/.test(m)) return "Τα .convert() και .convert_alpha() θέλουν ανοιχτό παράθυρο: φόρτωσε τις εικόνες μετά το screen = pygame.display.set_mode(…).";
+      if (/mixer not initialized/.test(m)) return "Οι ήχοι θέλουν πρώτα pygame.init() (ή pygame.mixer.init()), στην αρχή του προγράμματος.";
+      if (/music not loaded/.test(m)) return "Πριν από το pygame.mixer.music.play() χρειάζεται pygame.mixer.music.load(\"jingle.wav\").";
+      return /[α-ωά-ώ]/i.test(m) ? m : "";
     }
+    // τα μηνύματα της προσομοίωσης Pygame είναι ήδη στα ελληνικά (π.χ. ξεχασμένο super().__init__())
+    if ((t === "AttributeError" || t === "TypeError") && /[α-ωά-ώ]/i.test(m)) return m;
     if (/invalid color/.test(m)) return "Το χρώμα θέλει τρεις ακέραιους από 0 έως 255, σε παρένθεση: (R, G, B), π.χ. (255, 0, 0) για κόκκινο. Ή όνομα στα αγγλικά: \"red\".";
     if (/rect style object|rect argument is invalid/.test(m)) return "Το ορθογώνιο θέλει τέσσερις αριθμούς σε παρένθεση: (x, y, πλάτος, ύψος), ή ένα pygame.Rect(x, y, πλάτος, ύψος).";
     if (/must be pygame.surface.Surface/.test(m)) return "Το πρώτο όρισμα των pygame.draw είναι η επιφάνεια που ζωγραφίζεις, δηλαδή το screen: pygame.draw.rect(screen, χρώμα, (x, y, w, h)).";
-    if (t === "FileNotFoundError" && /No file '/.test(m)) return "Στο εργαστήριο του site δεν υπάρχουν αρχεία εικόνων, ήχων ή γραμματοσειρών. Σχεδίασε με pygame.draw, και για κείμενο γράψε pygame.font.SysFont(None, 36).";
+    if (t === "FileNotFoundError" && /No file '/.test(m)) {
+      var A = window.PGSIM ? window.PGSIM.assets() : null, f = (m.match(/No file '([^']*)'/) || [])[1] || "";
+      if (/\.(ttf|otf)$/i.test(f)) return "Στο site δεν υπάρχουν αρχεία γραμματοσειρών: γράψε pygame.font.SysFont(None, 36).";
+      if (!A) return "Το αρχείο «" + f + "» δεν υπάρχει.";
+      var names = A.images.concat(A.user).map(function (x) { return x.name; }), snd = A.sounds.map(function (x) { return x.name; });
+      return "Το αρχείο «" + f + "» δεν υπάρχει στο site. Εικόνες: " + names.join(", ") + ". Ήχοι: " + snd.join(", ") + ". Δική σου εικόνα ανεβαίνει από το «🖼 Εικόνες και ήχοι». Πρόσεξε την ορθογραφία και την κατάληξη (.png, .wav).";
+    }
     if (t === "AttributeError" && /module 'pygame[.\w]*' has no attribute/.test(m)) return "Αυτό δεν υπάρχει στο pygame. Έλεγξε την ορθογραφία: pygame.display.set_mode, pygame.draw.rect, pygame.QUIT, pygame.K_LEFT (κεφαλαία τα QUIT και K_).";
     if (t === "Loop") return "Ατέρμων βρόχος! Ο κώδικας έτρεξε εκατομμύρια βήματα χωρίς να τελειώσει. Έλεγξε ότι η συνθήκη του while κάποτε γίνεται ψευδής (π.χ. αλλάζει η μεταβλητή μέσα στον βρόχο;) ή ότι υπάρχει break.";
     if (t === "EOFError" && /NOINPUT/.test(m)) return "Το πρόγραμμα ζήτησε input() αλλά δεν υπήρχε άλλη τιμή. Στον έλεγχο δίνονται συγκεκριμένες τιμές. Μήπως διαβάζεις περισσότερες φορές απ' όσο ζητά η άσκηση;";
@@ -1862,18 +2164,21 @@
           '<div class="py-main">' +
             '<div class="py-task sticker"></div>' +
             '<div class="py-ed">' +
-              '<div class="py-bar"><span class="py-file">🐍 askisi.py</span><span class="py-state"></span></div>' +
-              '<div class="py-code"><div class="py-gut" aria-hidden="true"></div><div class="py-area"><pre class="py-hl" aria-hidden="true"></pre>' +
+              '<div class="py-bar"><span class="py-file">🐍 askisi.py</span><span class="py-state"></span>' +
+                '<button type="button" class="py-big" data-act="big"></button></div>' +
+              '<div class="py-code"><div class="py-gut" aria-hidden="true"><div class="py-gn"></div></div><div class="py-area"><pre class="py-hl" aria-hidden="true"></pre>' +
                 '<textarea class="py-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Κώδικας Python"></textarea></div></div>' +
+              '<div class="py-grip" role="separator" aria-orientation="horizontal" tabindex="0" title="Σύρε πάνω/κάτω για να μεγαλώσει ή να μικρύνει το παράθυρο του κώδικα (διπλό κλικ: αρχικό μέγεθος)" aria-label="Ύψος του παραθύρου κώδικα"></div>' +
               '<div class="py-tools">' +
                 '<button type="button" class="btn go" data-act="run">▶ Τρέξε <small>Ctrl+Enter</small></button>' +
                 '<button type="button" class="btn py-checkbtn" data-act="check">✔ Έλεγχος</button>' +
                 '<button type="button" class="btn check" data-act="hint">💡 Υπόδειξη</button>' +
                 '<button type="button" class="btn check" data-act="reset" title="Ξαναβάζει τον αρχικό κώδικα">↺ Από την αρχή</button>' +
-                '<button type="button" class="btn check" data-act="dl" title="Κατέβασε τον κώδικα για να τον τρέξεις στον υπολογιστή σου (pip install pygame)" hidden>⬇ .py</button>' +
+                '<button type="button" class="btn check" data-act="dl" title="Κατέβασε τον κώδικα για να τον τρέξεις στον υπολογιστή σου (pip install pygame· τις εικόνες και τους ήχους βάλ\' τους στον ίδιο φάκελο)" hidden>⬇ .py</button>' +
               "</div>" +
               '<div class="pg-win" hidden>' +
                 '<div class="pg-title"><span class="pg-cap">pygame window</span><span class="pg-info"></span>' +
+                  '<button type="button" class="pg-snd" data-act="pgmute" title="Ήχος ναι / όχι">🔊</button>' +
                   '<button type="button" class="pg-x" data-act="pgclose" title="Κλείσε το παράθυρο: στέλνει pygame.QUIT, όπως το ✕ στον υπολογιστή">✕</button></div>' +
                 '<div class="pg-stage"><canvas class="pg-cv" tabindex="0" width="640" height="480" aria-label="Παράθυρο του παιχνιδιού"></canvas><div class="pg-tip" hidden></div></div>' +
               "</div>" +
@@ -1885,10 +2190,11 @@
         "</div>" +
       "</div>";
     stopGame();
-    root = { el: el, ta: el.querySelector(".py-ta"), hl: el.querySelector(".py-hl"), gut: el.querySelector(".py-gut"), out: el.querySelector(".py-out"), task: el.querySelector(".py-task"), list: el.querySelector(".py-list"), inputs: el.querySelector(".py-inputs"),
+    root = { el: el, ta: el.querySelector(".py-ta"), hl: el.querySelector(".py-hl"), gut: el.querySelector(".py-gn"), code: el.querySelector(".py-code"), grip: el.querySelector(".py-grip"), out: el.querySelector(".py-out"), task: el.querySelector(".py-task"), list: el.querySelector(".py-list"), inputs: el.querySelector(".py-inputs"),
       win: el.querySelector(".pg-win"), cv: el.querySelector(".pg-cv"), cap: el.querySelector(".pg-cap"), info: el.querySelector(".pg-info"), tip: el.querySelector(".pg-tip") };
     host = null;
     paintState();
+    applySize();
     renderList(); loadEx();
     bind(el);
     // ξεκίνα να φορτώνεις την Python στο παρασκήνιο
@@ -1903,7 +2209,7 @@
       root.list.innerHTML = '<div class="ms-head"><b>🎮 Ελεύθερο Pygame</b></div><p class="py-note">Φτιάξε το δικό σου παιχνίδι. Τρέχει σε ένα «pygame» μέσα στον browser, με τις ίδιες εντολές με το αληθινό.</p>' +
         '<p class="py-note">Κάνε <b>κλικ στο παράθυρο</b> για να πάρει τα πλήκτρα. Το <b>✕</b> πάνω δεξιά στέλνει <code>pygame.QUIT</code>.</p>' +
         '<p class="py-note">Με το <b>⬇ .py</b> παίρνεις τον κώδικα και τον τρέχεις στον υπολογιστή σου, αφού γράψεις στο τερματικό <code>pip install pygame</code>.</p>' +
-        '<p class="py-note">Εικόνες και ήχοι από αρχεία δεν υπάρχουν εδώ: σχεδίασε με <code>pygame.draw</code>.</p>';
+        '<p class="py-note">Εικόνες και ήχοι: δες το <b>🖼 Εικόνες και ήχοι</b> κάτω από την περιγραφή. Ανέβασε και δική σου εικόνα, και φόρτωσέ τη με <code>pygame.image.load("όνομα.png")</code>.</p>';
       return;
     }
     if (!l) {
@@ -1929,7 +2235,8 @@
     m7: "files/glyfada/python-07-anadromi.pdf", m8: "files/glyfada/python-08-symvoloseires.pdf",
     m9: "files/glyfada/python-09-klaseis.pdf",
     m10: "files/glyfada/python-10-klironomikotita.pdf",
-    m11: "files/glyfada/python-11-pygame.pdf" };
+    m11: "files/glyfada/python-11-pygame.pdf",
+    m12: "files/glyfada/python-12-pygame.pdf" };
   var REFS = {
     m1a: [5, 8], m1b: [16, 18], m1c: [12, 13], m1d: [17, 18, 21], m1e: [22], m1f: [23, 24], m1g: [13], m1h: [25],
     m2a: [5], m2b: [6], m2c: [10], m2d: [15, 22], m2e: [17], m2f: [19, 20, 23], m2g: [13, 24], m2h: [25], m2i: [13, 14],
@@ -1950,7 +2257,9 @@
     m10_01: [5], m10_02: [6], m10_03: [7], m10_04: [8], m10_05: [9], m10_06: [9], m10_07: [10], m10_08: [12], m10_09: [13],
     m10_10: [14], m10_11: [15], m10_12: [16], m10_13: [17], m10_14: [8, 19], m10_15: [7, 9, 20], m10_16: [13, 16, 21], m10_17: [8, 10],
     m11_01: [5, 6], m11_02: [7], m11_03: [8], m11_04: [9], m11_05: [8, 9], m11_06: [10], m11_07: [11], m11_08: [12], m11_09: [13],
-    m11_10: [14], m11_11: [15], m11_12: [16], m11_13: [16], m11_14: [17], m11_15: [17, 19], m11_16: [11, 13, 16, 20], m11_17: [10, 21]
+    m11_10: [14], m11_11: [15], m11_12: [16], m11_13: [16], m11_14: [17], m11_15: [17, 19], m11_16: [11, 13, 16, 20], m11_17: [10, 21],
+    m12_01: [5], m12_02: [6], m12_03: [7], m12_04: [7], m12_05: [8], m12_06: [8], m12_07: [9], m12_08: [10], m12_09: [11],
+    m12_10: [12], m12_11: [13], m12_12: [14], m12_13: [15], m12_14: [16], m12_15: [18, 19, 20], m12_16: [21]
   };
   function refHTML(l, e) {
     var pages = REFS[e.id], pdf = PDFS[l.id];
@@ -1967,7 +2276,8 @@
         (l ? '<span class="pill">+' + XP + " XP</span>" : "") + (ok ? '<span class="pill ok">✓ Λύθηκε</span>' : "") + "</div>" +
       "<h3>" + esc(e.title) + "</h3><p>" + esc(e.desc) + "</p>" + (l ? refHTML(l, e) : "") +
       (e.ex ? '<div class="py-exlbl">' + (e.pg ? "Τι θα δεις στο παράθυρο" : "Παράδειγμα εκτέλεσης") + '</div><pre class="py-ex' + (e.pg ? " pg" : "") + '">' + esc(e.ex) + "</pre>" : "") +
-      '<div class="py-hint" hidden>💡 ' + esc(e.hint || "") + "</div>";
+      '<div class="py-hint" hidden>💡 ' + esc(e.hint || "") + "</div>" +
+      ((l && l.assets) || e === PGBOX ? '<details class="pg-assets"' + (store("pg:assets") === "1" ? " open" : "") + '><summary>🖼 Εικόνες και ήχοι <small>(κλικ στο όνομα: μπαίνει στον κώδικα)</small></summary><div class="pg-alist"></div></details>' : "");
     var saved = store("py:code:" + e.id);
     setCode(saved != null ? saved : e.starter);
     root.el.querySelector(".py-checkbtn").hidden = !l;
@@ -1976,11 +2286,47 @@
     root.el.querySelector('[data-act="dl"]').hidden = !(e.pg || e === PGBOX);
     root.el.querySelector(".py-in").hidden = !!(e.pg || e === PGBOX);
     root.win.hidden = true;
+    paintAssets();
+    paintMute();
     root.out.innerHTML = '<div class="dim">' + (e.pg ? "Πάτα ▶ Τρέξε: το παιχνίδι ανοίγει σε παράθυρο εδώ, και ό,τι γράφει η print() εμφανίζεται από κάτω. Το ✔ Έλεγχος «παίζει» μόνο του το παιχνίδι και ελέγχει τι σχεδιάστηκε." : l ? "Γράψε τη λύση σου και πάτα ▶ Τρέξε για να δοκιμάσεις, και ✔ Έλεγχος όταν είσαι έτοιμος/η." : "Το αποτέλεσμα θα εμφανιστεί εδώ.") + "</div>";
     markLine(0);
   }
 
   function setCode(c) { root.ta.value = c; paint(); }
+
+  // ---------- Pygame: έτοιμες εικόνες / ήχοι, δική σου εικόνα, σίγαση ----------
+  function paintMute() {
+    var b = root.el.querySelector(".pg-snd");
+    if (b && window.PGSIM) { var m = window.PGSIM.mute(); b.textContent = m ? "🔇" : "🔊"; b.title = m ? "Οι ήχοι είναι σε σίγαση: κλικ για ήχο" : "Κλικ για σίγαση των ήχων"; }
+  }
+  function paintAssets() {
+    var box = root.task.querySelector(".pg-alist");
+    if (!box || !window.PGSIM) return;
+    var A = window.PGSIM.assets();
+    function img(x, mine) {
+      return '<div class="pg-a"><span class="pg-thumb"><img src="' + esc(x.src) + '" alt=""></span>' +
+        '<button type="button" class="pg-aname" data-act="pgload" data-name="' + esc(x.name) + '" title="Βάλε στον κώδικα: pygame.image.load(&quot;' + esc(x.name) + '&quot;)">' + esc(x.name) + "</button>" +
+        "<small>" + x.w + " × " + x.h + (mine ? ' · <button type="button" class="pg-del" data-act="pgdel" data-name="' + esc(x.name) + '" title="Σβήσε τη δική σου εικόνα">✕</button>' : "") + "</small></div>";
+    }
+    box.innerHTML = '<div class="pg-agrid">' + A.images.map(function (x) { return img(x, false); }).join("") + A.user.map(function (x) { return img(x, true); }).join("") +
+      '<label class="pg-a pg-up" title="Ανέβασε δική σου εικόνα (PNG με διάφανο φόντο, JPG, GIF)"><span class="pg-thumb">➕</span><b>Δική σου εικόνα</b><small>PNG, JPG, GIF</small><input type="file" accept="image/*" hidden></label></div>' +
+      '<div class="pg-snds">' + A.sounds.map(function (x) {
+        return '<span class="pg-s"><button type="button" class="pg-hear" data-act="pghear" data-src="' + esc(x.src) + '" title="Άκουσέ τον">▶</button>' +
+          '<button type="button" class="pg-aname" data-act="pgsnd" data-name="' + esc(x.name) + '" title="Βάλε στον κώδικα: pygame.mixer.Sound(&quot;' + esc(x.name) + '&quot;)">' + esc(x.name) + "</button><small>" + String(x.len).replace(".", ",") + " δευτ.</small></span>";
+      }).join("") + "</div>" +
+      '<p class="py-note">Στον υπολογιστή σου: κατέβασε <a href="files/glyfada/pygame-assets.zip" download>όλες τις εικόνες και τους ήχους (zip)</a> και βάλ\' τα στον ίδιο φάκελο με το .py σου. Δική σου εικόνα: βάλε κι αυτή στον φάκελο.</p>';
+    var d = root.task.querySelector(".pg-assets");
+    if (d && !d._bound) { d._bound = true; d.addEventListener("toggle", function () { store("pg:assets", d.open ? "1" : "0"); }); }
+    var inp = box.querySelector('input[type="file"]');
+    inp.addEventListener("change", function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      window.PGSIM.addImage(f).then(function (name) {
+        paintAssets();
+        root.out.innerHTML = '<div class="good">🖼 Η εικόνα ανέβηκε: φόρτωσέ τη με pygame.image.load("' + esc(name) + '")</div>';
+      }, function (err) { root.out.innerHTML = '<div class="bad">🖼 ' + esc(err.message || err) + "</div>"; });
+    });
+  }
   var saveT;
   function paint() {
     var c = root.ta.value;
@@ -1992,7 +2338,72 @@
     clearTimeout(saveT);
     saveT = setTimeout(function () { var e = curEx(); store("py:code:" + e.id, root.ta.value); }, 300);
   }
-  function syncScroll() { root.hl.scrollTop = root.ta.scrollTop; root.hl.scrollLeft = root.ta.scrollLeft; root.gut.scrollTop = root.ta.scrollTop; }
+  // Το pre και οι αριθμοί γραμμών μετακινούνται με transform όσο ακριβώς κύλησε το textarea.
+  // (Με scrollTop «κολλούσαν»: δεν μπορούσαν να κυλήσουν όσο το textarea στο τέλος του κώδικα,
+  // λόγω της κενής τελευταίας γραμμής και των μπαρών κύλισης, και ο κέρσορας έπεφτε σε άλλη γραμμή.)
+  function syncScroll() {
+    var x = root.ta.scrollLeft, y = root.ta.scrollTop;
+    root.hl.style.transform = "translate(" + (-x) + "px," + (-y) + "px)";
+    root.gut.style.transform = "translateY(" + (-y) + "px)";
+  }
+
+  // ---------- μέγεθος παραθύρου κώδικα: σύρσιμο της λαβής + κουμπί «Μεγάλο» ----------
+  var ED_MIN = 140;
+  function edMax() { return Math.max(ED_MIN + 60, Math.round(window.innerHeight * 0.92)); }
+  function setEdH(h, save) {
+    if (h == null) { root.code.style.removeProperty("--edh"); if (save) store("py:edh", ""); return; }
+    h = Math.round(Math.min(edMax(), Math.max(ED_MIN, h)));
+    root.code.style.setProperty("--edh", h + "px");
+    if (save) store("py:edh", String(h));
+    syncScroll();
+  }
+  function applySize() {
+    var big = store("py:big") === "1", h = +store("py:edh");
+    root.el.querySelector(".py").classList.toggle("big", big);
+    var b = root.el.querySelector(".py-big");
+    b.textContent = big ? "⤡ Κανονικό" : "⤢ Μεγάλο";
+    b.title = big ? "Επιστροφή στο κανονικό μέγεθος" : "Μεγάλωσε το παράθυρο του κώδικα (πλάτος και ύψος)";
+    b.setAttribute("aria-pressed", String(big));
+    if (h) setEdH(h, false); else setEdH(null, false);
+  }
+  function toggleBig() {
+    var big = store("py:big") !== "1";
+    if (big) {
+      store("py:edh0", store("py:edh") || "");
+      var want = Math.round(window.innerHeight * 0.68), cur = root.code.getBoundingClientRect().height;
+      store("py:edh", String(Math.max(cur, want)));
+    } else {
+      store("py:edh", store("py:edh0") || "");
+    }
+    store("py:big", big ? "1" : "0");
+    applySize();
+    root.el.querySelector(".py-ed").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function bindGrip() {
+    var g = root.grip, y0 = 0, h0 = 0, id = null;
+    g.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      id = e.pointerId; y0 = e.clientY; h0 = root.code.getBoundingClientRect().height;
+      try { g.setPointerCapture(id); } catch (x) {}
+      g.classList.add("drag");
+    });
+    g.addEventListener("pointermove", function (e) { if (id === e.pointerId) setEdH(h0 + e.clientY - y0, false); });
+    function end(e) {
+      if (id !== e.pointerId) return;
+      id = null; g.classList.remove("drag");
+      setEdH(root.code.getBoundingClientRect().height, true);
+    }
+    g.addEventListener("pointerup", end);
+    g.addEventListener("pointercancel", end);
+    g.addEventListener("dblclick", function () { setEdH(null, true); });
+    g.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowDown" ? 40 : e.key === "ArrowUp" ? -40 : 0;
+      if (!d) return;
+      e.preventDefault();
+      setEdH(root.code.getBoundingClientRect().height + d, true);
+    });
+  }
   function markLine(n) {
     Array.prototype.forEach.call(root.gut.children, function (d) { d.classList.toggle("err", +d.dataset.l === n); });
   }
@@ -2010,6 +2421,7 @@
     var ta = root.ta;
     ta.addEventListener("input", paint);
     ta.addEventListener("scroll", syncScroll);
+    bindGrip();
     ta.addEventListener("keydown", function (e) {
       var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
       var lineStart = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(lineStart, s);
@@ -2051,7 +2463,13 @@
       if (a === "run") { if (game) stopGame(); else run(); }
       else if (a === "check") doCheck();
       else if (a === "pgclose") { if (host && game) host.close(); else root.win.hidden = true; }
+      else if (a === "pgmute") { window.PGSIM.mute(!window.PGSIM.mute()); paintMute(); }
+      else if (a === "pgload") insert('pygame.image.load("' + act.dataset.name + '")');
+      else if (a === "pgsnd") insert('pygame.mixer.Sound("' + act.dataset.name + '")');
+      else if (a === "pghear") { var au = new Audio(act.dataset.src); au.play().catch(function () {}); }
+      else if (a === "pgdel") { window.PGSIM.removeImage(act.dataset.name); paintAssets(); }
       else if (a === "dl") download();
+      else if (a === "big") toggleBig();
       else if (a === "hint") {
         var h = root.task.querySelector(".py-hint");
         h.hidden = !h.hidden;

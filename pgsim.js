@@ -11,11 +11,97 @@
     var h = new PGSIM.Host(canvas, ui)         ui: { caption(t), size(w, h), write(s), quit() }
     PGSIM.run(py, h, code, { setup, post, sim: { frames, keys, mouse, quitAt, snaps } }) → Promise(αποτέλεσμα)
     PGSIM.view(h, r)                           → αντικείμενο g για τα expect() των τεστ
+    PGSIM.assets()                             → οι έτοιμες εικόνες / ήχοι (για τη λίστα στη σελίδα)
+    PGSIM.addImage(file)                       → Promise(όνομα): εικόνα του μαθητή, φορτώνει με pygame.image.load("όνομα")
+    PGSIM.mute(true|false)                     → σίγαση των ήχων (μένει στον browser)
+
+  Εικόνες και ήχοι: τα αρχεία είναι στο assets/pygame (τα φτιάχνει το tools/make_pg_assets.py). Το image.load / mixer.Sound
+  κοιτά μόνο το όνομα του αρχείου, οπότε δουλεύει και το "images/santa.png". Οι εικόνες φορτώνουν μαζί με το pgsim.py.
 */
 (function () {
   "use strict";
 
-  var SRC = "pgsim.py?v=1";
+  var SRC = "pgsim.py?v=2";
+  var BASE = "assets/pygame/";
+  // όνομα → [πλάτος, ύψος, διαφάνεια] · ήχοι: όνομα → διάρκεια σε δευτ. (από το tools/make_pg_assets.py)
+  var IMAGES = {
+    "background.png": [640, 480, 0], "santa.png": [64, 68, 1], "santa_1.png": [64, 68, 1], "santa_2.png": [64, 68, 1],
+    "gift.png": [32, 32, 1], "gift_blue.png": [32, 32, 1], "gift_green.png": [32, 32, 1], "coal.png": [32, 32, 1],
+    "star.png": [32, 32, 1], "heart.png": [24, 24, 1], "snowflake.png": [16, 16, 1], "tree.png": [64, 96, 1]
+  };
+  var SOUNDS = { "pickup.wav": 0.19, "hit.wav": 0.35, "bell.wav": 1.2, "gameover.wav": 1.04, "jingle.wav": 8.0 };
+  var IMG = {};        // όνομα → <img> που έχει φορτώσει
+  var USER = {};       // εικόνες του μαθητή: όνομα → dataURL
+  var muted = false;
+  try { muted = localStorage.getItem("pg:mute") === "1"; } catch (e) { /* */ }
+
+  function loadImg(name, src) {
+    return new Promise(function (ok) {
+      var im = new Image();
+      im.onload = function () { IMG[name] = im; ok(im); };
+      im.onerror = function () { ok(null); };
+      im.src = src;
+    });
+  }
+  function preload() {
+    return Promise.all(Object.keys(IMAGES).map(function (n) { return IMG[n] ? null : loadImg(n, BASE + n); }));
+  }
+  // εικόνες που ανέβασε ο μαθητής: μένουν στον browser (localStorage) αν χωράνε
+  (function () {
+    try {
+      var list = JSON.parse(localStorage.getItem("pg:imgs") || "[]");
+      list.forEach(function (n) { var d = localStorage.getItem("pg:img:" + n); if (d) { USER[n] = d; loadImg(n, d).then(function (im) { if (im) IMAGES[n] = [im.naturalWidth, im.naturalHeight, 1]; }); } });
+    } catch (e) { /* */ }
+  })();
+  function addImage(file) {
+    var name = String(file.name || "eikona.png").replace(/^.*[\\/]/, "").replace(/\s+/g, "_");
+    return new Promise(function (ok, bad) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        loadImg(name, fr.result).then(function (im) {
+          if (!im) { bad(new Error("Δεν είναι εικόνα που διαβάζει ο browser (PNG, JPG, GIF).")); return; }
+          if (im.naturalWidth > 1920 || im.naturalHeight > 1200) { delete IMG[name]; bad(new Error("Η εικόνα είναι πολύ μεγάλη (ως 1920 × 1200).")); return; }
+          IMAGES[name] = [im.naturalWidth, im.naturalHeight, 1];
+          USER[name] = fr.result;
+          try {
+            var list = JSON.parse(localStorage.getItem("pg:imgs") || "[]");
+            if (fr.result.length < 400000) {
+              localStorage.setItem("pg:img:" + name, fr.result);
+              if (list.indexOf(name) < 0) list.push(name);
+              localStorage.setItem("pg:imgs", JSON.stringify(list));
+            }
+          } catch (e) { /* γεμάτο localStorage: μένει μόνο για αυτή τη φορά */ }
+          ok(name);
+        });
+      };
+      fr.onerror = function () { bad(new Error("Δεν διαβάστηκε το αρχείο.")); };
+      fr.readAsDataURL(file);
+    });
+  }
+  function removeImage(name) {
+    if (!USER[name]) return;
+    delete USER[name]; delete IMG[name]; delete IMAGES[name];
+    try {
+      localStorage.removeItem("pg:img:" + name);
+      localStorage.setItem("pg:imgs", JSON.stringify(JSON.parse(localStorage.getItem("pg:imgs") || "[]").filter(function (n) { return n !== name; })));
+    } catch (e) { /* */ }
+  }
+  function assets() {
+    return {
+      base: BASE,
+      images: Object.keys(IMAGES).filter(function (n) { return !USER[n]; }).map(function (n) { return { name: n, w: IMAGES[n][0], h: IMAGES[n][1], src: BASE + n }; }),
+      user: Object.keys(USER).map(function (n) { return { name: n, w: IMAGES[n] ? IMAGES[n][0] : 0, h: IMAGES[n] ? IMAGES[n][1] : 0, src: USER[n] }; }),
+      sounds: Object.keys(SOUNDS).map(function (n) { return { name: n, len: SOUNDS[n], src: BASE + n }; })
+    };
+  }
+  function mute(v) {
+    if (v == null) return muted;
+    muted = !!v;
+    try { localStorage.setItem("pg:mute", muted ? "1" : "0"); } catch (e) { /* */ }
+    LIVE.forEach(function (h) { if (muted) h.stopAudio(); });
+    return muted;
+  }
+  var LIVE = [];
   var installed = null;
 
   function install(py) {
@@ -26,6 +112,7 @@
     }).then(function (src) {
       py.globals.set("__pgsrc", src);
       py.runPython("import types as _t, sys as _s\n_m = _t.ModuleType('_pgsim')\nexec(compile(__pgsrc, 'pgsim.py', 'exec'), _m.__dict__)\n_s.modules['_pgsim'] = _m\ndel __pgsrc, _m");
+      return preload();
     });
     installed.catch(function () { installed = null; });
     return installed;
@@ -69,8 +156,11 @@
     this.cv = canvas;
     this.ctx = canvas.getContext("2d");
     this.ui = ui || {};
+    this.audio = [];
+    this.mus = null;
     this.reset(null);
     this._bind();
+    LIVE.push(this);
   }
 
   Host.prototype.reset = function (sim) {
@@ -85,7 +175,8 @@
     this.rep = [0, 0];
     this.sim = sim || null;
     this.cur = [];
-    this.rec = sim ? { frames: [], snaps: {}, want: {} } : null;
+    this.rec = sim ? { frames: [], snaps: {}, want: {}, sounds: [], music: [] } : null;
+    this.stopAudio();
     this.scripted = sim ? (sim.events || []).slice() : [];
     if (sim) (sim.snaps || []).forEach(function (f) { this.rec.want[f] = 1; }, this);
     this.budget = sim ? sim.frames || 120 : 0;
@@ -198,6 +289,53 @@
     x.restore();
     return w;
   };
+  // ---------- εικόνες και ήχοι ----------
+  Host.prototype.asset = function (name) {
+    var a = IMAGES[name];
+    return a && IMG[name] ? a[0] + "," + a[1] + "," + a[2] : "";
+  };
+  Host.prototype.sndlen = function (name) { return SOUNDS[name] != null ? String(SOUNDS[name]) : ""; };
+  Host.prototype.play = function (name, vol, loops) {
+    if (this.rec) { this.rec.sounds.push({ f: this.frame + 1, n: name }); return; }
+    if (this.sim || muted || this.ended) return;
+    var a = new Audio(BASE + name), h = this, left = loops;
+    a.volume = Math.max(0, Math.min(1, vol));
+    a.loop = loops < 0;
+    a.addEventListener("ended", function () {
+      if (left > 0) { left--; a.currentTime = 0; a.play().catch(function () {}); return; }
+      h.audio = h.audio.filter(function (x) { return x.a !== a; });
+    });
+    this.audio.push({ a: a, n: name });
+    if (this.audio.length > 16) { var old = this.audio.shift(); old.a.pause(); }
+    a.play().catch(function () {});
+  };
+  Host.prototype.stopsnd = function (name) {
+    this.audio = this.audio.filter(function (x) { if (!name || x.n === name) { x.a.pause(); return false; } return true; });
+  };
+  Host.prototype.music = function (op, name, loops, vol) {
+    if (this.rec) { this.rec.music.push({ f: this.frame + 1, op: op, n: name, loops: loops }); return; }
+    if (op === "play") {
+      if (this.mus) this.mus.pause();
+      this.mus = null;
+      if (this.sim || muted || this.ended) return;
+      var a = new Audio(BASE + name), left = loops;
+      a.volume = Math.max(0, Math.min(1, vol));
+      a.loop = loops < 0;
+      a.addEventListener("ended", function () { if (left > 0) { left--; a.currentTime = 0; a.play().catch(function () {}); } });
+      this.mus = a;
+      a.play().catch(function () {});
+    } else if (op === "stop") { if (this.mus) this.mus.pause(); this.mus = null; }
+    else if (op === "pause") { if (this.mus) this.mus.pause(); }
+    else if (op === "unpause") { if (this.mus && !muted) this.mus.play().catch(function () {}); }
+    else if (op === "volume") { if (this.mus) this.mus.volume = Math.max(0, Math.min(1, vol)); }
+  };
+  Host.prototype.stopAudio = function () {
+    (this.audio || []).forEach(function (x) { x.a.pause(); });
+    this.audio = [];
+    if (this.mus) this.mus.pause();
+    this.mus = null;
+  };
+
   Host.prototype.getpx = function (id, x, y) {
     var s = this.surf[id];
     if (!s || !s.w || !s.h) return "0,0,0,255";
@@ -228,6 +366,12 @@
   Host.prototype._op = function (op, c) {
     var s, x, col, k;
     if (op === "new") { this._new(c[1], c[2], c[3], c[4]); return; }
+    if (op === "img") {
+      s = this.surf[c[1]];
+      var im = IMG[c[2]];
+      if (s && im && s.w && s.h) { if (s.a) s.x.clearRect(0, 0, s.w, s.h); s.x.drawImage(im, 0, 0, s.w, s.h); }
+      return;
+    }
     if (op === "del") { if (c[1] !== this.disp) delete this.surf[c[1]]; return; }
     if (op === "mode") {
       this.disp = c[1];
@@ -333,7 +477,9 @@
       x.drawImage(img, c[5], c[6], c[7], c[8], c[3], c[4], c[7], c[8]);
       x.restore();
       if (src.text != null) s.texts = (s.texts || []);
-      this._rec({ k: "blit", r: [c[3], c[4], Math.min(c[7], src.w), Math.min(c[8], src.h)], text: src.text, src: c[2] });
+      var meta = c[11] || null;
+      this._rec({ k: "blit", r: [c[3], c[4], Math.min(c[7], src.w), Math.min(c[8], src.h)], text: src.text, src: c[2],
+        img: meta ? meta[0] : null, fx: meta ? !!meta[1] : false, ang: meta ? meta[2] : 0 });
       return;
     }
     if (op === "text") {
@@ -409,6 +555,7 @@
     return Promise.resolve(p).then(function (json) {
       fn.destroy(); mod.destroy();
       host.ended = true;
+      host.stopAudio();
       var r = JSON.parse(String(json));
       if (host.rec) {
         var d = host.surf[host.disp];
@@ -419,6 +566,7 @@
     }, function (e) {
       try { fn.destroy(); mod.destroy(); } catch (x) { /* */ }
       host.ended = true;
+      host.stopAudio();
       throw e;
     });
   }
@@ -435,7 +583,7 @@
     function img(n) { return n == null || n === -1 ? rec.last : rec.snaps[n]; }
     var g = {
       r: r, out: r.out, err: r.err, frames: r.frames, quit: r.quit, caption: r.caption, size: r.size, fps: r.fps, ticks: r.ticks,
-      stopped: r.stopped,
+      stopped: r.stopped, loads: r.loads || 0,
       ops: function (n) { return F[idx(n)] || []; },
       find: function (n, kind, col, tol) {
         var ops = g.ops(n);
@@ -445,6 +593,10 @@
       all: function (n, kind, col, tol) {
         return g.ops(n).filter(function (o) { return (!kind || o.k === kind) && (!col || near(o.c, col, tol)); });
       },
+      // εικόνες από αρχείο: { img: "santa.png", r: [x, y, w, h], fx: γυρισμένη, ang: γωνία }
+      imgs: function (n, name) { return g.ops(n).filter(function (o) { return o.k === "blit" && o.img && (!name || o.img === name); }); },
+      img: function (n, name) { return g.imgs(n, name)[0] || null; },
+      sounds: rec.sounds || [], music: rec.music || [],
       texts: function (n) { return g.ops(n).filter(function (o) { return o.k === "blit" && o.text != null; }).map(function (o) { return o.text; }); },
       anyText: function (re) {
         for (var i = 0; i < F.length; i++) for (var j = 0; j < F[i].length; j++) if (F[i][j].text != null && re.test(F[i][j].text)) return F[i][j].text;
@@ -475,5 +627,6 @@
     return g;
   }
 
-  window.PGSIM = { install: install, Host: Host, run: run, view: view, K: K, near: near };
+  window.PGSIM = { install: install, Host: Host, run: run, view: view, K: K, near: near, assets: assets, addImage: addImage,
+    removeImage: removeImage, mute: mute };
 })();

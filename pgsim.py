@@ -71,6 +71,8 @@ def _reset(sim):
     _S.grab = False
     _S.size = None
     _S.blocked = set()
+    _S.mus = None
+    _S.loads = 0
     _custom[0] = USEREVENT
 
 
@@ -622,7 +624,14 @@ class Surface:
         self._alpha = None
         self._ckey = None
         self._disp = _disp
+        self._name = None        # από ποιο αρχείο εικόνας βγήκε (για τον έλεγχο)
+        self._fx = False         # γυρισμένη οριζόντια (transform.flip)
+        self._ang = 0            # γωνία περιστροφής (transform.rotate)
         _cmd(["new", self._id, w, h, 1 if self._srcalpha else 0])
+
+    def _like(self, src):
+        self._name, self._fx, self._ang = src._name, src._fx, src._ang
+        return self
 
     def __del__(self):
         try:
@@ -702,7 +711,7 @@ class Surface:
         else:
             ax, ay, aw, ah = 0, 0, source._w, source._h
         _cmd(["blit", sid, source._id, x, y, ax, ay, aw, ah, 255 if source._alpha is None else source._alpha,
-              source._ckey])
+              source._ckey, [source._name, 1 if source._fx else 0, source._ang] if source._name else None])
         return Rect(x, y, aw, ah).clip(Rect(0, 0, self._w, self._h))
 
     def blits(self, blit_sequence, doreturn=1):
@@ -713,17 +722,24 @@ class Surface:
         s = Surface((self._w, self._h), SRCALPHA if self._srcalpha else 0)
         _cmd(["blit", s._id, self._id, 0, 0, 0, 0, self._w, self._h, 255, None])
         s._alpha, s._ckey = self._alpha, self._ckey
-        return s
+        return s._like(self)
 
     def convert(self, *a):
-        return self.copy() if self._disp else self
+        # όπως στο αληθινό: χωρίς διαφάνεια ανά pixel, τα διάφανα σημεία γίνονται μαύρα
+        if _S.disp is None:
+            raise error("No video mode has been set")
+        s = Surface((self._w, self._h))
+        _cmd(["blit", s._id, self._id, 0, 0, 0, 0, self._w, self._h, 255, None])
+        s._alpha, s._ckey = self._alpha, self._ckey
+        return s._like(self)
 
     def convert_alpha(self, *a):
-        if self._srcalpha:
-            return self
+        if _S.disp is None:
+            raise error("No video mode has been set")
         s = Surface((self._w, self._h), SRCALPHA)
         _cmd(["blit", s._id, self._id, 0, 0, 0, 0, self._w, self._h, 255, None])
-        return s
+        s._alpha = self._alpha
+        return s._like(self)
 
     def set_alpha(self, value, flags=0):
         self._alpha = None if value is None else max(0, min(255, int(value)))
@@ -756,7 +772,7 @@ class Surface:
         r = _rect(rect[0] if len(rect) == 1 else rect)
         s = Surface((r._w, r._h), SRCALPHA if self._srcalpha else 0)
         _cmd(["blit", s._id, self._id, 0, 0, r._x, r._y, r._w, r._h, 255, None])
-        return s
+        return s._like(self)
 
     def scroll(self, dx=0, dy=0):
         c = self.copy()
@@ -1379,9 +1395,23 @@ def _get_default_font():
 
 
 # ======================= image / transform =======================
+def _asset_name(file):
+    name = str(getattr(file, "name", file))
+    return name, os.path.basename(name.replace("\\", "/"))
+
+
 def _img_load(file, namehint=""):
-    name = getattr(file, "name", file)
-    raise FileNotFoundError("No file '%s' found in working directory '%s'." % (name, os.getcwd()))
+    # οι εικόνες είναι στον browser (assets/pygame και όσες ανέβασε ο μαθητής): μετράει μόνο το όνομα του αρχείου
+    name, base = _asset_name(file)
+    info = str(_H.asset(base)) if _H is not None else ""
+    if not info:
+        raise FileNotFoundError("No file '%s' found in working directory '%s'." % (name, os.getcwd()))
+    w, h, a = (int(v) for v in info.split(","))
+    _S.loads += 1
+    s = Surface((w, h), SRCALPHA if a else 0)
+    _cmd(["img", s._id, base])
+    s._name = base
+    return s
 
 
 def _img_save(surface, file, namehint=""):
@@ -1393,7 +1423,7 @@ def _t_scale(surface, size, dest_surface=None):
     s = Surface((int(w), int(h)), SRCALPHA if surface._srcalpha else 0)
     _cmd(["scale", s._id, surface._id, int(w), int(h)])
     s._ckey, s._alpha = surface._ckey, surface._alpha
-    return s
+    return s._like(surface)
 
 
 def _t_scale_by(surface, factor, dest_surface=None):
@@ -1405,6 +1435,9 @@ def _t_flip(surface, flip_x, flip_y):
     s = Surface((surface._w, surface._h), SRCALPHA if surface._srcalpha else 0)
     _cmd(["flipimg", s._id, surface._id, 1 if flip_x else 0, 1 if flip_y else 0])
     s._ckey, s._alpha = surface._ckey, surface._alpha
+    s._like(surface)
+    if flip_x:
+        s._fx = not s._fx
     return s
 
 
@@ -1415,6 +1448,8 @@ def _t_rotate(surface, angle):
     s = Surface((w, h), SRCALPHA)
     _cmd(["rot", s._id, surface._id, float(angle), w, h])
     s._alpha = surface._alpha
+    s._like(surface)
+    s._ang = (surface._ang + float(angle)) % 360
     return s
 
 
@@ -1422,31 +1457,71 @@ def _t_rotozoom(surface, angle, scale):
     return _t_rotate(_t_scale(surface, (surface._w * scale, surface._h * scale)), angle)
 
 
-# ======================= mixer (αθόρυβο) =======================
+# ======================= mixer =======================
+# Οι ήχοι παίζουν στον browser (assets/pygame). Στον έλεγχο δεν ακούγονται, μόνο καταγράφονται.
+def _need_mixer():
+    if not _S.mixer:
+        raise error("mixer not initialized")
+
+
+def _snd_len(file):
+    name, base = _asset_name(file)
+    info = str(_H.sndlen(base)) if _H is not None else ""
+    if not info:
+        raise FileNotFoundError("No file '%s' found in working directory '%s'." % (name, os.getcwd()))
+    return base, float(info)
+
+
+class Channel:
+    def __init__(self, id=0):
+        self._id = id
+
+    def play(self, sound, loops=0, maxtime=0, fade_ms=0):
+        return sound.play(loops, maxtime, fade_ms)
+
+    def stop(self): pass
+    def pause(self): pass
+    def unpause(self): pass
+    def fadeout(self, ms): pass
+    def set_volume(self, *v): pass
+    def get_volume(self): return 1.0
+    def get_busy(self): return False
+    def get_sound(self): return None
+
+
 class Sound:
     def __init__(self, file=None, buffer=None, array=None):
+        _need_mixer()
+        if file is None:
+            raise TypeError("Sound() θέλει όνομα αρχείου, π.χ. pygame.mixer.Sound(\"pickup.wav\")")
+        self._name, self._len = _snd_len(file)
         self._vol = 1.0
 
     def play(self, loops=0, maxtime=0, fade_ms=0):
-        return None
+        _need_mixer()
+        _H.play(self._name, self._vol, int(loops))
+        return Channel()
 
     def stop(self):
-        pass
+        _H.stopsnd(self._name)
 
     def fadeout(self, ms):
-        pass
+        self.stop()
 
     def set_volume(self, v):
-        self._vol = float(v)
+        self._vol = max(0.0, min(1.0, float(v)))
 
     def get_volume(self):
         return self._vol
 
     def get_length(self):
-        return 0.0
+        return self._len
 
     def get_num_channels(self):
         return 0
+
+    def __repr__(self):
+        return "<Sound object at 0x%x>" % id(self)
 
 
 def _mixer_init(*a, **k):
@@ -1455,30 +1530,96 @@ def _mixer_init(*a, **k):
 
 def _mixer_quit():
     _S.mixer = False
+    if _H is not None:
+        _H.music("stop", "", 0, 0)
 
 
 def _mixer_get_init():
     return (44100, -16, 2) if _S.mixer else None
 
 
-class _Music:
-    _vol = 1.0
-    _busy = False
+def _mixer_stop():
+    if _H is not None:
+        _H.stopsnd("")
 
-    def load(self, *a, **k): pass
-    def unload(self): pass
-    def play(self, *a, **k): _Music._busy = True
-    def stop(self): _Music._busy = False
-    def pause(self): pass
-    def unpause(self): pass
-    def fadeout(self, ms): _Music._busy = False
-    def rewind(self): pass
-    def queue(self, *a, **k): pass
-    def set_volume(self, v): _Music._vol = float(v)
-    def get_volume(self): return _Music._vol
-    def get_busy(self): return _Music._busy
-    def get_pos(self): return -1
-    def set_endevent(self, *a): pass
+
+class _Music:
+    def _st(self):
+        if getattr(_S, "mus", None) is None:
+            _S.mus = {"name": None, "len": 0.0, "play": False, "pause": False, "t0": 0.0, "loops": 0, "vol": 1.0}
+        return _S.mus
+
+    def load(self, file, namehint=""):
+        _need_mixer()
+        m = self._st()
+        m["name"], m["len"] = _snd_len(file)
+        m["play"] = False
+
+    def unload(self):
+        self.stop()
+        self._st()["name"] = None
+
+    def play(self, loops=0, start=0.0, fade_ms=0):
+        _need_mixer()
+        m = self._st()
+        if not m["name"]:
+            raise error("music not loaded")
+        m.update(play=True, pause=False, t0=_now(), loops=int(loops))
+        _H.music("play", m["name"], int(loops), m["vol"])
+
+    def stop(self):
+        m = self._st()
+        m["play"] = False
+        if _H is not None:
+            _H.music("stop", "", 0, 0)
+
+    def pause(self):
+        m = self._st()
+        if m["play"]:
+            m["pause"] = True
+            _H.music("pause", "", 0, 0)
+
+    def unpause(self):
+        m = self._st()
+        if m["play"] and m["pause"]:
+            m["pause"] = False
+            _H.music("unpause", "", 0, 0)
+
+    def fadeout(self, ms):
+        self.stop()
+
+    def rewind(self):
+        pass
+
+    def queue(self, *a, **k):
+        pass
+
+    def set_volume(self, v):
+        m = self._st()
+        m["vol"] = max(0.0, min(1.0, float(v)))
+        if _H is not None:
+            _H.music("volume", "", 0, m["vol"])
+
+    def get_volume(self):
+        return self._st()["vol"]
+
+    def get_busy(self):
+        m = self._st()
+        if not m["play"] or m["pause"]:
+            return False
+        if m["loops"] < 0:
+            return True
+        return _now() - m["t0"] < m["len"] * 1000 * (m["loops"] + 1)
+
+    def get_pos(self):
+        m = self._st()
+        return int(_now() - m["t0"]) if m["play"] else -1
+
+    def set_endevent(self, *a):
+        pass
+
+    def get_endevent(self):
+        return 0
 
 
 # ======================= sprite =======================
@@ -1936,6 +2077,8 @@ def _quit_all():
     _S.init = False
     _S.font = False
     _S.mixer = False
+    if _H is not None:
+        _H.music("stop", "", 0, 0)
     if _S.disp is not None:
         _cmd(["quit"])
         _flush()
@@ -1989,13 +2132,16 @@ def _build():
     font = _mod("pygame.font", Font=Font, SysFont=_sysfont, init=_font_init, quit=_font_quit,
                 get_init=_font_get_init, get_fonts=_get_fonts, match_font=_match_font,
                 get_default_font=_get_default_font, FontType=Font)
-    image = _mod("pygame.image", load=_img_load, save=_img_save, get_extended=lambda: True)
+    image = _mod("pygame.image", load=_img_load, load_basic=_img_load, load_extended=_img_load, save=_img_save,
+                  get_extended=lambda: True)
     transform = _mod("pygame.transform", scale=_t_scale, smoothscale=_t_scale, scale_by=_t_scale_by,
                      smoothscale_by=_t_scale_by, flip=_t_flip, rotate=_t_rotate, rotozoom=_t_rotozoom)
+    music = _Music()
     mixer = _mod("pygame.mixer", init=_mixer_init, pre_init=_noop, quit=_mixer_quit, get_init=_mixer_get_init,
-                 Sound=Sound, music=_Music(), stop=_noop, pause=_noop, unpause=_noop, set_num_channels=_noop,
-                 get_num_channels=lambda: 8, Channel=lambda i: Sound(), get_busy=lambda: False)
-    sys.modules["pygame.mixer.music"] = mixer.music
+                 Sound=Sound, music=music, stop=_mixer_stop, pause=_noop, unpause=_noop, set_num_channels=_noop,
+                 get_num_channels=lambda: 8, Channel=Channel, get_busy=lambda: False, SoundType=Sound,
+                 fadeout=lambda ms: _mixer_stop(), set_reserved=_noop, find_channel=lambda force=False: Channel())
+    sys.modules["pygame.mixer.music"] = music
     sprite = _mod("pygame.sprite", Sprite=Sprite, DirtySprite=DirtySprite, AbstractGroup=AbstractGroup,
                   Group=Group, GroupSingle=GroupSingle, RenderPlain=RenderPlain, RenderClear=RenderClear,
                   RenderUpdates=RenderUpdates, OrderedUpdates=OrderedUpdates, LayeredUpdates=LayeredUpdates,
@@ -2306,6 +2452,6 @@ async def run(host, code, setup="", sim=False, limit=3000000, post="", inp=None)
             pass
     res = {"shown": "".join(shown), "out": "".join(printed), "err": err, "stopped": stopped,
            "frames": _S.frames, "quit": _S.quit, "caption": _S.caption, "fps": _S.fps, "ticks": _S.ticks,
-           "size": _S.size}
+           "size": _S.size, "loads": _S.loads}
     _H = None
     return json.dumps(res, ensure_ascii=False)
