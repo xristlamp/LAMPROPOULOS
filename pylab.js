@@ -2496,6 +2496,7 @@
     m9: "files/glyfada/python-09-klaseis.pdf",
     m10: "files/glyfada/python-10-klironomikotita.pdf",
     m11: "files/glyfada/python-11-pygame.pdf",
+    nf: "files/glyfada/python-jam-nychterini-ptisi.pdf",
     m12: "files/glyfada/python-12-pygame.pdf" };
   var REFS = {
     m1a: [5, 8], m1b: [16, 18], m1c: [12, 13], m1d: [17, 18, 21], m1e: [22], m1f: [23, 24], m1g: [13], m1h: [25],
@@ -2519,13 +2520,15 @@
     m11_01: [5, 6], m11_02: [7], m11_03: [8], m11_04: [9], m11_05: [8, 9], m11_06: [10], m11_07: [11], m11_08: [12], m11_09: [13],
     m11_10: [14], m11_11: [15], m11_12: [16], m11_13: [16], m11_14: [17], m11_15: [17, 19], m11_16: [11, 13, 16, 20], m11_17: [10, 21],
     m12_01: [5], m12_02: [6], m12_03: [7], m12_04: [7], m12_05: [8], m12_06: [8], m12_07: [9], m12_08: [10], m12_09: [11],
-    m12_10: [12], m12_11: [13], m12_12: [14], m12_13: [15], m12_14: [16], m12_15: [18, 19, 20], m12_16: [21]
+    m12_10: [12], m12_11: [13], m12_12: [14], m12_13: [15], m12_14: [16], m12_15: [18, 19, 20], m12_16: [21],
+    nf_01: [5, 6], nf_02: [6], nf_03: [7], nf_04: [8], nf_05: [9], nf_06: [10], nf_07: [11], nf_08: [11], nf_09: [12],
+    nf_10: [12], nf_11: [13, 15]
   };
   function refHTML(l, e) {
     var pages = REFS[e.id], pdf = PDFS[l.id];
     if (!pages) return "";
     var links = pages.map(function (n) { return pdf ? '<a href="' + pdf + "#page=" + n + '" target="_blank" rel="noopener">' + n + "</a>" : String(n); }).join(", ");
-    return '<div class="sl-ref">📖 Στις διαφάνειες: <b>Μάθημα ' + l.num + "</b> · " + (pages.length > 1 ? "διαφάνειες " : "διαφάνεια ") + links + "</div>";
+    return '<div class="sl-ref">📖 Στις διαφάνειες: <b>' + lname(l) + "</b> · " + (pages.length > 1 ? "διαφάνειες " : "διαφάνεια ") + links + "</div>";
   }
 
   function loadEx() {
