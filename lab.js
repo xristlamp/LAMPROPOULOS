@@ -35,7 +35,7 @@
   var EN_D = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   var GR_D = ["Κυρ","Δευ","Τρι","Τετ","Πεμ","Παρ","Σαβ"];
   function wdate(d) { return two(d.getDate()) + "/" + two(d.getMonth() + 1) + "/" + d.getFullYear() + "  " + two(d.getHours()) + ":" + two(d.getMinutes()); }
-  function ldate(d) { return EN_M[d.getMonth()] + " " + lpad(d.getDate(), 2) + " " + two(d.getHours()) + ":" + two(d.getMinutes()); }
+  function ldate(d) { d = d ? new Date(d) : OLD; return EN_M[d.getMonth()] + " " + lpad(d.getDate(), 2) + " " + two(d.getHours()) + ":" + two(d.getMinutes()); }
   function hms(d) { return two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds()); }
   function upFor() { var m = Math.floor((Date.now() - BOOT) / 60000); return Math.floor(m / 60) + ":" + two(m % 60); }
 
@@ -1896,7 +1896,7 @@
   LNX.lsb_release = function () { return ["No LSB modules are available.", "Distributor ID: Ubuntu", "Description:    Ubuntu 24.04.1 LTS", "Release:        24.04", "Codename:       noble"]; };
 
   // ---- συμπίεση: tar (-c φτιάχνει, -t δείχνει, -x βγάζει, -z gzip, -v λεπτομέρειες, -f το αρχείο, -C ο φάκελος) · zip / unzip
-  function isoDate(d) { return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes()); }
+  function isoDate(d) { d = d ? new Date(d) : OLD; return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes()); }
   function archEntries(s, rest, out, v, fmt) {   // [{ path, node, mode, own, grp, size, m }]
     var entries = [], lead = false;
     rest.forEach(function (src) {
@@ -2498,8 +2498,10 @@
     });
   }
 
-  function complete(s) {
-    var v = root.inp.value, m = v.match(/^(.*?)(\S*)$/), before = m[1], word = m[2];
+  function complete(s) { root.inp.value = completeVal(s, root.inp.value); }
+  // συμπλήρωση με Tab: επιστρέφει τη νέα γραμμή (αν ταιριάζουν πολλά, τα τυπώνει από κάτω)
+  function completeVal(s, v) {
+    var m = v.match(/^(.*?)(\S*)$/), before = m[1], word = m[2];
     var cands;
     if (!before.trim()) cands = Object.keys(s.win ? WIN : LNX);
     else {
@@ -2509,12 +2511,13 @@
       word = base + part;
     }
     var hits = cands.filter(function (c) { return s.win ? c.toLowerCase().indexOf(word.toLowerCase()) === 0 : c.indexOf(word) === 0; });
-    if (hits.length === 1) root.inp.value = before + (/\s/.test(hits[0]) ? '"' + hits[0] + '"' : hits[0]);
-    else if (hits.length > 1) {
+    if (hits.length === 1) return before + (/\s/.test(hits[0]) ? '"' + hits[0] + '"' : hits[0]);
+    if (hits.length > 1) {
       var pre = hits.reduce(function (a, b) { var i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return a.slice(0, i); });
-      if (pre.length > word.length) root.inp.value = before + pre;
-      else { echoPrompt(s, v); print(s, hits.join("  ")); }
+      if (pre.length > word.length) return before + pre;
+      echoPrompt(s, v); print(s, hits.join("  "));
     }
+    return v;
   }
 
   // ================= ΧΡΟΝΟΔΡΟΜΟΛΟΓΗΣΗ (για τις ασκήσεις Gantt) =================
@@ -2653,6 +2656,7 @@
     return (function walk(n) { return n.t !== "d" ? 1 : Object.keys(n.c).reduce(function (t, k) { return t + walk(n.c[k]); }, 0); })(r.n);
   }
   function withUser(s, n) { var prev = s.as; s.as = "root"; LNX.adduser(s, [n]); s.as = prev; }
+  function vsh(st) { var v = st && st.vms && st.vms[0]; return v && v.guest && v.guest.sh; }   // το κέλυφος της VM (vmsim, Εργαστήριο 10)
   function newUser(s) { var us = lUsers(s); return Object.keys(us).filter(function (k) { return k !== "root" && k !== USER; })[0]; }
 
   // ---------- η προσομοίωση VM (Εργαστήρια 8 και 9) ----------
@@ -4047,115 +4051,84 @@
             { q: "rwxr-x--- (το «σπίτι» σου στο Ubuntu)", num: 750 },
             { q: "Το chmod 640 δίνει…", opts: ["rw-r-----", "rw-rw----", "rwxr-----"], a: "rw-r-----" }
           ] },
-        { id: "e10c", type: "term", os: "linux", tag: "Μέτριο", title: "Το script που δεν τρέχει", setup: vmSetup,
-          desc: "Ένα script (.sh) είναι αρχείο κειμένου με εντολές. Για να τρέξει με ./ θέλει δικαίωμα εκτέλεσης (x). Όταν το φτιάχνεις με echo, ΔΕΝ το έχει: δώσ' το με chmod.",
-          steps: [
-            { t: "Γράψε το script geia.sh με δύο εντολές", hint: ['echo "echo Καλημέρα, $USER!" > geia.sh', 'echo "date" >> geia.sh'], check: function (s) { return fileLines(s, ["geia.sh"]).length >= 2; } },
-            { t: "Δοκίμασε να το τρέξεις", hint: ["./geia.sh"], check: function (s) { return s.flags.execDenied; } },
-            { t: "Δες τα δικαιώματά του", hint: ["ls -l geia.sh"], check: function (s) { return H(s, /^ls\s+-\w*l\w*\s+geia/); } },
-            { t: "Δώσε δικαίωμα εκτέλεσης στον ιδιοκτήτη", hint: ["chmod u+x geia.sh"], check: function (s) { return modeOf(s, ["geia.sh"]) & 64; } },
-            { t: "Τρέξ' το ξανά", hint: ["./geia.sh"], check: function (s) { return (s.flags.shRan || []).indexOf("geia.sh") >= 0; } }
+        { id: "e10perm", type: "vm", preset: "perm", tag: "Μέτριο", title: "🔐 Δικαιώματα: με κλικ και με chmod",
+          desc: "Η VM της Pixel Owl τρέχει ήδη, με το 🖥️ Τερματικό στο Dock. Άνοιξέ το μαζί με τα Αρχεία: μπαίνουν δίπλα-δίπλα και ό,τι αλλάζει το ένα φαίνεται αμέσως στο άλλο. Ο Άρης άφησε ένα script που «δεν τρέχει», και τα μυστικά της ομάδας τα διαβάζουν όλοι. Ο κωδικός σου είναι owl.",
+          missions: [
+            { t: "Διπλό κλικ στο geia.sh της Επιφάνειας εργασίας → ▶ Εκτέλεση. Τρέχει;", hint: "Κλείσε τα παράθυρα (✕) για να φανεί η Επιφάνεια εργασίας. Ή: Αρχεία → Desktop → διπλό κλικ στο geia.sh.", check: function (st) { return !!st.flags.guiExecDenied; } },
+            { t: "Άνοιξε το Τερματικό και δες τα δικαιώματά του", hint: "🖥️ στο Dock → cd Desktop → ls -l", check: function (st) { var s = vsh(st); return !!s && H(s, /^ls\s+-\w*l/); } },
+            { t: "Δώσε δικαίωμα εκτέλεσης στον ιδιοκτήτη και τρέξ' το", hint: "chmod u+x geia.sh → ./geia.sh (ή ξανά διπλό κλικ → Εκτέλεση)", check: function (st) { var s = vsh(st); return !!s && (s.flags.shRan || []).indexOf("geia.sh") >= 0; } },
+            { t: "Αρχεία → geia.sh → ⓘ Ιδιότητες: φαίνεται η αλλαγή;", hint: "Ένα κλικ στο geia.sh (στα Αρχεία) → ⓘ Ιδιότητες. Δες το κουτάκι «Εκτέλεση» του Ιδιοκτήτη.", check: function (st) { return parseInt(st.flags["props_geia.sh"] || "0", 8) & 64; } },
+            { t: "Κάνε το Documents/mystika.txt ιδιωτικό (600) ΜΟΝΟ με κλικ", hint: "Αρχεία → Documents → mystika.txt → ⓘ Ιδιότητες → βγάλε την Ανάγνωση από Ομάδα και Άλλους.", check: function (st) { var s = vsh(st); return !!s && st.flags["guiMode_mystika.txt"] === "600" && (modeOf(s, ["Documents", "mystika.txt"]) & 511) === 384; } },
+            { t: "Επιβεβαίωσε στο Τερματικό ότι άλλαξε", hint: "ls -l ~/Documents", check: function (st) { var s = vsh(st); return !!s && st.flags["guiMode_mystika.txt"] === "600" && s.hist.slice(st.flags.guiChmodAt || 0).some(function (l) { return /^ls\s+-\w*l/.test(l); }); } },
+            { t: "Φτιάξε τον φάκελο idiotiko (στο σπίτι σου) που μπαίνεις ΜΟΝΟ εσύ: 700", hint: "Με κλικ: Αρχεία → Αρχική → ⋮ → Νέος φάκελος → ⓘ Ιδιότητες. Ή: cd ~ → mkdir idiotiko → chmod 700 idiotiko", check: function (st) { var s = vsh(st); return !!s && isDir(s, ["idiotiko"]) && (modeOf(s, ["idiotiko"]) & 511) === 448; } }
           ],
           asks: [
-            { q: "Τι απάντησε το bash την 1η φορά; (στα αγγλικά)", a: [/permission denied/] },
-            { q: "Τα δικαιώματα ΠΡΙΝ το chmod (10 χαρακτήρες)", a: ["-rw-r--r--"] },
-            { q: "Τα δικαιώματα ΜΕΤΑ το chmod u+x", a: ["-rwxr--r--"] }
+            { q: "Τα δικαιώματα του geia.sh στην αρχή (10 χαρακτήρες)", a: ["-rw-r--r--"] },
+            { q: "Ο αριθμός chmod του geia.sh μετά το u+x", num: 744 },
+            { q: "Ποιος εκτός από σένα διαβάζει πια το mystika.txt;", a: [/root|διαχειρ|admin/] }
           ] },
-        { id: "e10d", type: "term", os: "linux", tag: "Μέτριο", title: "Ιδιωτικό αρχείο, ιδιωτικός φάκελος", setup: vmSetup,
-          desc: "Με τους αριθμούς του chmod: 600 = μόνο εγώ διαβάζω και γράφω, 700 = μόνο εγώ μπαίνω στον φάκελο. Για κωδικούς, σημειώσεις και ό,τι δεν αφορά άλλους.",
-          steps: [
-            { t: "Φτιάξε τον φάκελο idiotiko με το αρχείο mystika.txt", hint: ["mkdir idiotiko", 'echo "PIN κλειδαριάς: 4321" > idiotiko/mystika.txt'], check: function (s) { return !!node(s, ["idiotiko", "mystika.txt"]); } },
-            { t: "Κάνε το αρχείο ιδιωτικό", hint: ["chmod 600 idiotiko/mystika.txt"], check: function (s) { return (modeOf(s, ["idiotiko", "mystika.txt"]) & 511) === 384; } },
-            { t: "Κάνε και τον φάκελο ιδιωτικό", hint: ["chmod 700 idiotiko"], check: function (s) { return (modeOf(s, ["idiotiko"]) & 511) === 448; } },
-            { t: "Έλεγξε τον φάκελο (-d) και ό,τι έχει μέσα", hint: ["ls -ld idiotiko", "ls -l idiotiko"], check: function (s) { return H(s, /^ls\s+-\w*d\w*\s+idiotiko/) && H(s, /^ls\s+-(?!\w*d)\w*l\w*\s+idiotiko/); } }
-          ],
-          asks: [
-            { q: "Τα δικαιώματα του mystika.txt (10 χαρακτήρες)", a: ["-rw-------"] },
-            { q: "Τα δικαιώματα του φακέλου idiotiko", a: ["drwx------"] },
-            { q: "Ποιος ΑΛΛΟΣ μπορεί να διαβάσει το mystika.txt;", a: [/root|διαχειρ|admin/] }
-          ] },
-        { id: "e10e", type: "term", os: "linux", tag: "Εύκολο", title: "sudo: για λίγο διαχειριστής", setup: vmSetup,
-          desc: "Στη δική σου VM είσαι μέλος της ομάδας sudo: με sudo μπροστά, μία εντολή τρέχει ως root (διαχειριστής). Ο κωδικός που ζητά είναι ο ΔΙΚΟΣ σου.",
-          steps: [
-            { t: "Ποιος είσαι; Και ποιος γίνεσαι με sudo;", hint: ["whoami", "sudo whoami"], check: function (s) { return H(s, /^whoami/) && H(s, /^sudo\s+whoami/); } },
-            { t: "Δες σε ποιες ομάδες ανήκεις", hint: ["groups"], check: function (s) { return s.ran.groups; } },
-            { t: "Προσπάθησε να διαβάσεις τους κωδικούς του συστήματος", hint: ["cat /etc/shadow"], check: function (s) { return H(s, /^cat\s+\/etc\/shadow/) && s.flags.readDenied; } },
-            { t: "Τώρα ως διαχειριστής", hint: ["sudo cat /etc/shadow"], check: function (s) { return H(s, /^sudo\s+cat\s+\/etc\/shadow/); } },
-            { t: "Δες ποιος έχει δικαίωμα να το διαβάσει", hint: ["ls -l /etc/shadow"], check: function (s) { return H(s, /^ls\s+-\w*l\w*\s+\/etc\/shadow/); } }
+        { id: "e10sudo", type: "vm", preset: "sudo", tag: "Μέτριο", title: "👑 sudo: η νέα συνάδελφος",
+          desc: "Η Μαρία ξεκινά αύριο στην Pixel Owl. Ως διαχειριστής της VM, φτιάξε της λογαριασμό από το Τερματικό και δώσε της το πρόγραμμα της ομάδας. Δες πώς αλλάζουν οι Ρυθμίσεις και τα Αρχεία με κάθε εντολή. Το sudo ζητά τον ΔΙΚΟ σου κωδικό (owl).",
+          missions: [
+            { t: "Ποιος είσαι; Και ποιος γίνεσαι με sudo;", hint: "Στο Τερματικό: whoami → sudo whoami", check: function (st) { var s = vsh(st); return !!s && H(s, /^whoami/) && H(s, /^sudo\s+whoami/); } },
+            { t: "Αρχεία → ➕ Άλλες τοποθεσίες → Υπολογιστής → etc: ανοίγει το shadow;", hint: "Το 🔒 πάνω στο εικονίδιο λέει ότι δεν έχεις δικαίωμα. Δοκίμασε διπλό κλικ.", check: function (st) { return st.flags.openDenied === "shadow"; } },
+            { t: "Διάβασέ το από το Τερματικό, ως διαχειριστής", hint: "cat /etc/shadow (τι λέει;) → sudo cat /etc/shadow", check: function (st) { var s = vsh(st); return !!s && H(s, /^sudo\s+cat\s+\/etc\/shadow/); } },
+            { t: "Φτιάξε τη χρήστρια maria από το Τερματικό", hint: "Πρώτα χωρίς sudo: adduser maria. Μετά: sudo adduser maria", check: function (st) { var s = vsh(st); return !!s && !!lUsers(s).maria; } },
+            { t: "Βρες τη στις ⚙️ Ρυθμίσεις → 👤 Χρήστες", hint: "⚙️ στο Dock → 👤 Χρήστες. Εμφανίστηκε μόνη της!", check: function (st) { return !!st.flags.usersSeen_maria; } },
+            { t: "Αρχεία → Υπολογιστής → home → maria: μπαίνεις;", hint: "Άλλες τοποθεσίες → Υπολογιστής → home → διπλό κλικ στο maria. Δες και ls -l /home στο Τερματικό.", check: function (st) { return st.flags.denied === "/home/maria"; } },
+            { t: "Δώσε στη maria ένα αντίγραφο του programma.txt στο /tmp", hint: "cp ~/Documents/programma.txt /tmp/ → sudo chown maria:maria /tmp/programma.txt", check: function (st) { var s = vsh(st), r = s && at(s, ["tmp", "programma.txt"]); return !!r && r.n.own === "maria" && lGrp(r.n, r.p) === "maria"; } },
+            { t: "Αρχεία → /tmp → programma.txt → ⓘ Ιδιότητες: αλλάζουν τα κουτάκια;", hint: "Υπολογιστής → tmp → ένα κλικ στο programma.txt → ⓘ Ιδιότητες.", check: function (st) { return st.flags.propsNotOwner === "programma.txt"; } }
           ],
           asks: [
             { q: "Τι απαντά το sudo whoami;", a: ["root"] },
-            { q: "Η ομάδα που σου επιτρέπει το sudo", a: ["sudo"] },
             { q: "Η ομάδα (group) του /etc/shadow", a: ["shadow"] },
-            { q: "Φαίνεται ο κωδικός σου «καθαρά» στο /etc/shadow; (ναι / όχι)", a: ["οχι", "oxi", "no"] }
+            { q: "Το uid της maria", a: function (st) { var s = vsh(st), u = s && lUsers(s).maria; return u ? [String(u.uid)] : []; } },
+            { q: "Τι λογαριασμός είναι η maria στις Ρυθμίσεις;", a: [/τυπικ|standard/] }
           ] },
-        { id: "e10f", type: "term", os: "linux", tag: "Μέτριο", title: "Ένας δεύτερος χρήστης", setup: vmSetup,
-          desc: "Ο διαχειριστής φτιάχνει λογαριασμούς για τους συναδέλφους. Φτιάξε τη maria, δες το «σπίτι» της, και δοκίμασε τι βλέπει εκείνη στο δικό σου.",
-          steps: [
-            { t: "Δοκίμασε χωρίς sudo", hint: ["adduser maria"], check: function (s) { return s.flags.adduserDenied; } },
-            { t: "Φτιάξε τη χρήστρια maria ως διαχειριστής", hint: ["sudo adduser maria"], check: function (s) { return !!lUsers(s).maria; } },
-            { t: "Δες τα «σπίτια» και τις ομάδες της", hint: ["ls -l /home", "groups maria"], check: function (s) { return H(s, /^ls\s+-\w*l\w*\s+\/home\/?$/) && H(s, /^groups\s+maria/); } },
-            { t: "Ως maria, προσπάθησε να δεις το σπίτι σου", hint: ["sudo -u maria ls /home/mathitis"], check: function (s) { return s.flags.lsDeniedAs === "maria"; } }
-          ],
-          asks: [
-            { q: "Το uid της maria", a: function (s) { var u = lUsers(s).maria; return u ? [String(u.uid)] : []; } },
-            { q: "Τα δικαιώματα του /home/maria (10 χαρακτήρες)", a: ["drwxr-x---"] },
-            { q: "Η τελευταία τριάδα (οι «άλλοι») στο σπίτι σου", a: ["---"] }
-          ] },
-        { id: "e10g", type: "term", os: "linux", tag: "Μέτριο", title: "Ποιος είναι ο ιδιοκτήτης; (chown)", setup: function (s) { vmSetup(s); withUser(s, "maria"); },
-          desc: "Ένα αρχείο το «χαρίζεις» σε άλλον με chown. Μόνο ο διαχειριστής αλλάζει ιδιοκτήτη. Το /tmp είναι ο κοινός χώρος όλων. (Η χρήστρια maria υπάρχει ήδη.)",
-          steps: [
-            { t: "Αντίγραψε το programma.txt στο /tmp και δες ποιανού είναι", hint: ["cp Documents/programma.txt /tmp/", "ls -l /tmp"], check: function (s) { return !!at(s, ["tmp", "programma.txt"]) && H(s, /^ls\s+-\w*l\w*\s+\/tmp/); } },
-            { t: "Δώσ' το στη maria χωρίς sudo", hint: ["chown maria /tmp/programma.txt"], check: function (s) { return s.flags.chownDenied; } },
-            { t: "Τώρα με sudo, αλλάζοντας και την ομάδα", hint: ["sudo chown maria:maria /tmp/programma.txt", "ls -l /tmp"], check: function (s) { var r = at(s, ["tmp", "programma.txt"]); return !!r && r.n.own === "maria" && lGrp(r.n, r.p) === "maria"; } },
-            { t: "Προσπάθησε να γράψεις εσύ μέσα του", hint: ['echo "αλλαγή" >> /tmp/programma.txt'], check: function (s) { return s.flags.writeDenied; } }
-          ],
-          asks: [
-            { q: "Ο ιδιοκτήτης στην αρχή", a: ["mathitis"] },
-            { q: "Ποιος μπορεί να αλλάξει ιδιοκτήτη;", a: ["root", /διαχειρ|sudo|admin/] },
-            { q: "Η τριάδα των «άλλων» (εσύ πια) στο αρχείο", a: ["r--"] }
-          ] },
-        { id: "e10h", type: "term", os: "linux", tag: "Μέτριο", title: "Πακέτα με apt", setup: vmSetup,
-          desc: "Στο Ubuntu τα προγράμματα έρχονται σε πακέτα από τα αποθετήρια (repositories). update = φέρε τη νέα λίστα, install = εγκατάστησε, remove = αφαίρεσε. Όλα θέλουν sudo.",
-          steps: [
-            { t: "Δοκίμασε το tree", hint: ["tree"], check: function (s) { return s.flags.treeMissing; } },
-            { t: "Ενημέρωσε τη λίστα των πακέτων", hint: ["sudo apt update"], check: function (s) { return s.flags.aptUpdate; } },
-            { t: "Εγκατάστησε το tree και δοκίμασέ το", hint: ["sudo apt install tree", "tree Documents"], check: function (s) { return pkgOn(s, "tree") && s.flags.treeRan; } },
-            { t: "Εγκατάστησε το cowsay και κάνε την αγελάδα να μιλήσει", hint: ["sudo apt install cowsay", 'cowsay "Γεια από το Ubuntu!"'], check: function (s) { return s.flags.cowsay; } },
-            { t: "Αφαίρεσε το cowsay", hint: ["sudo apt remove cowsay"], check: function (s) { return (s.flags.aptRemoved || []).indexOf("cowsay") >= 0; } }
+        { id: "e10apt", type: "vm", preset: "apt", tag: "Μέτριο", title: "📦 Πακέτα: App Center και apt",
+          desc: "Δύο δρόμοι για το ίδιο πράγμα: το 🛍️ App Center με κλικ και το apt στο Τερματικό. Και τα δύο φέρνουν πακέτα από τα αποθετήρια (repositories) και θέλουν δικαιώματα διαχειριστή. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Δοκίμασε το tree στο Τερματικό", hint: "tree", check: function (st) { var s = vsh(st); return !!s && !!s.flags.treeMissing; } },
+            { t: "Ψάξ' το στο 🛍️ App Center (κάτω: «Πακέτα deb»)", hint: "🛍️ στο Dock → κατέβα στα Πακέτα deb.", check: function (st) { return !!st.flags.appcDeb; } },
+            { t: "Ενημέρωσε τη λίστα των πακέτων και εγκατάστησε το tree", hint: "sudo apt update → sudo apt install tree", check: function (st) { var s = vsh(st); return !!s && !!s.flags.aptUpdate && pkgOn(s, "tree"); } },
+            { t: "Ξανακοίτα το App Center: τι άλλαξε;", hint: "Κλικ στην καρτέλα 🛍️ App Center πάνω από τα παράθυρα.", check: function (st) { return !!st.flags.appcDebTree; } },
+            { t: "Δοκίμασε το tree στα Documents", hint: "tree Documents", check: function (st) { var s = vsh(st); return !!s && !!s.flags.treeRan; } },
+            { t: "Το GIMP όμως με κλικ, από το App Center", hint: "App Center → GIMP → Εγκατάσταση → owl.", check: function (st) { return !!st.flags.inst_gimp; } },
+            { t: "cowsay: εγκατάσταση, να μιλήσει η αγελάδα, αφαίρεση", hint: 'sudo apt install cowsay → cowsay "Γεια από την Pixel Owl!" → sudo apt remove cowsay', check: function (st) { var s = vsh(st); return !!s && !!s.flags.cowsay && (s.flags.aptRemoved || []).indexOf("cowsay") >= 0; } }
           ],
           asks: [
             { q: "Πόσα πακέτα μπορούν να αναβαθμιστούν (μετά το update);", num: 23 },
             { q: "Η έκδοση του tree που εγκαταστάθηκε", a: [/^2\.1\.1/] },
             { q: "Από ποιο αποθετήριο ήρθε (main ή universe);", a: ["universe"] }
           ] },
-        { id: "e10i", type: "term", os: "linux", tag: "Μέτριο", title: "Διεργασίες: top, kill, nice", setup: vmSetup,
-          desc: "Ό,τι μάθαμε στα Εργαστήρια 2–4, τώρα στο τερματικό: ένα παιχνίδι έχει κολλήσει και «τρώει» τον επεξεργαστή, κι ένα πρόγραμμα πρέπει να ξεκινήσει με χαμηλότερη προτεραιότητα.",
-          steps: [
-            { t: "Βρες ποια διεργασία τρώει τον επεξεργαστή", hint: ["top"], check: function (s) { return s.ran.top; } },
-            { t: "Βρες το PID του paixnidi", hint: ["ps aux | grep paixnidi"], check: function (s) { return H(s, /^ps\b.*\|\s*grep\b.*paixnidi/); } },
-            { t: "Τερμάτισέ το (αν δεν κλείνει, αναγκαστικά)", hint: ["kill <PID>", "kill -9 <PID>"], check: function (s) { return !procs(s, "paixnidi").length; } },
-            { t: "Άνοιξε το gedit με χαμηλή προτεραιότητα (nice 10)", hint: ["nice -n 10 gedit &"], check: function (s) { return s.flags.niced; } },
-            { t: "Δες το nice του", hint: ["ps -o pid,ni,comm"], check: function (s) { return s.flags.psNi; } }
+        { id: "e10proc", type: "vm", preset: "proc", tag: "Μέτριο", title: "🐢 Το κολλημένο παιχνίδι",
+          desc: "Η VM σέρνεται! Κάποιο πρόγραμμα έχει κολλήσει και «τρώει» τον επεξεργαστή. Βρες το και κλείσ' το με την Παρακολούθηση συστήματος ΚΑΙ με το Τερματικό, και άνοιξε ένα πρόγραμμα με χαμηλότερη προτεραιότητα (Εργαστήρια 2–4).",
+          missions: [
+            { t: "Άνοιξε την 📊 Παρακολούθηση συστήματος: ποιο πρόγραμμα «τρώει» τον επεξεργαστή;", hint: "📊 στο Dock. Η λίστα είναι ταξινομημένη κατά % CPU.", check: function (st) { return !!st.flags.sysmonSeen; } },
+            { t: "Επίλεξέ το και πάτα «Τερματισμός διεργασίας». Κλείνει;", hint: "Κλικ στη γραμμή του → Τερματισμός διεργασίας.", check: function (st) { return st.flags.termTried === "paixnidi"; } },
+            { t: "Βρες το και στο Τερματικό, με το PID του", hint: "top  ή  ps aux | grep paixnidi", check: function (st) { var s = vsh(st); return !!s && (s.ran.top || H(s, /^ps\b.*\|\s*grep\b.*paixnidi/)); } },
+            { t: "Τερμάτισέ το αναγκαστικά, και δες να χάνεται από την Παρακολούθηση", hint: "kill <PID> (το αγνοεί!) → kill -9 <PID>", check: function (st) { var s = vsh(st); return !!s && !procs(s, "paixnidi").length; } },
+            { t: "Δοκίμασε να τερματίσεις το NetworkManager (είναι του root)", hint: "Παρακολούθηση → NetworkManager → Τερματισμός. Ή στο Τερματικό: kill <PID του>.", check: function (st) { var s = vsh(st); return !!st.flags.rootKillTried || (!!s && s.log.join("").indexOf("Operation not permitted") >= 0); } },
+            { t: "Άνοιξε το gedit με χαμηλή προτεραιότητα και βρες το στην Παρακολούθηση", hint: "nice -n 10 gedit & → Παρακολούθηση: στήλη Προτεραιότητα.", check: function (st) { var s = vsh(st); return !!s && !!s.flags.niced && !!st.flags.sysmonNice; } }
           ],
           asks: [
             { q: "Πόσο %CPU έτρωγε το paixnidi;", num: 99.7 },
             { q: "Ποιο σήμα το έκλεισε τελικά; (αριθμός)", num: 9 },
-            { q: "nice 10: μεγαλύτερη ή μικρότερη προτεραιότητα από το κανονικό;", a: [/μικροτερ|χαμηλοτερ|lower|less/] }
+            { q: "Τι γράφει η Παρακολούθηση στην Προτεραιότητα του gedit;", a: [/χαμηλ|low/] }
           ] },
-        { id: "e10j", type: "term", os: "linux", tag: "Μέτριο", title: "Αντίγραφο ασφαλείας με tar", setup: vmSetup,
-          desc: "Το tar μαζεύει πολλά αρχεία σε ένα και το z το συμπιέζει (gzip). c = φτιάξε, t = δείξε τι έχει, x = βγάλε, v = δείξε τι κάνεις, f = το όνομα του αρχείου (αμέσως μετά).",
-          steps: [
-            { t: "Φτιάξε συμπιεσμένο αντίγραφο του Documents", hint: ["tar -czvf backup.tar.gz Documents"], check: function (s) { var r = node(s, ["backup.tar.gz"]); return !!(r && r.n.tar && r.n.gz); } },
-            { t: "Δες πόσο πιάνει", hint: ["ls -lh backup.tar.gz"], check: function (s) { return H(s, /^ls\s+-\w*h\w*\s+.*backup/); } },
-            { t: "Δες τι έχει μέσα, χωρίς να το ανοίξεις", hint: ["tar -tzvf backup.tar.gz"], check: function (s) { return s.flags.tarT; } },
-            { t: "Βγάλ' το σε νέο φάκελο anaktisi", hint: ["mkdir anaktisi", "tar -xzvf backup.tar.gz -C anaktisi"], check: function (s) { return isDir(s, ["anaktisi", "Documents"]); } },
-            { t: "Έλεγξε ότι όλα είναι εκεί", hint: ["ls -R anaktisi"], check: function (s) { return H(s, /^ls\s+-\w*R\w*\s+anaktisi/) || H(s, /^find\s+anaktisi/); } }
+        { id: "e10tar", type: "vm", preset: "tar", tag: "Μέτριο", title: "🗜 Αντίγραφο ασφαλείας… και ατύχημα",
+          desc: "Ο φάκελος Documents έχει όλο το Kastro 2. Πάρε αντίγραφο με tar, και μετά… γίνεται το ατύχημα που γίνεται σε κάθε εταιρεία. Το tar μαζεύει πολλά αρχεία σε ένα και το z το συμπιέζει: c = φτιάξε, t = δείξε, x = βγάλε, v = δείξε τι κάνεις, f = το όνομα (αμέσως μετά).",
+          missions: [
+            { t: "Φτιάξε συμπιεσμένο αντίγραφο του Documents", hint: "tar -czvf backup.tar.gz Documents", check: function (st) { var s = vsh(st), r = s && node(s, ["backup.tar.gz"]); return !!(r && r.n.tar && r.n.gz); } },
+            { t: "Βρες το στα Αρχεία και άνοιξέ το (διπλό κλικ)", hint: "Αρχεία → Αρχική → διπλό κλικ στο 🗜 backup.tar.gz.", check: function (st) { return !!st.flags.archView; } },
+            { t: "Ουπς! Στα Αρχεία: το Documents στον Κάδο, και άδειασμα του Κάδου", hint: "Ένα κλικ στο Documents → 🗑 Στον κάδο → 🗑 Κάδος → Άδειασμα κάδου. (Στο Τερματικό, rm -r = χωρίς Κάδο!)", check: function (st) { var s = vsh(st); return !!s && !node(s, ["Documents"]) && (st.flags.emptied || []).indexOf("Documents") >= 0; } },
+            { t: "Σώσε τη μέρα: βγάλε το αντίγραφο στη θέση του", hint: "cd ~ → tar -xzvf backup.tar.gz", check: function (st) { var s = vsh(st); return !!s && isDir(s, ["Documents", "Kastro2"]) && !!s.flags.tarX; } },
+            { t: "Έλεγξε στα Αρχεία ότι γύρισε και ο Kastro2", hint: "Αρχεία → Documents → Kastro2.", check: function (st) { var s = vsh(st); if (!s) return false; var i = -1; s.hist.forEach(function (l, k) { if (/^tar\s+-?\w*x/.test(l)) i = k; }); return i >= 0 && (st.flags["seen_/home/mathitis/Documents/Kastro2"] || 0) >= i + 2; } }
           ],
           asks: [
-            { q: "Πόσα αρχεία (όχι φάκελοι) έχει το αντίγραφο;", a: function (s) { var r = node(s, ["backup.tar.gz"]); return r && r.n.tar ? [String(r.n.tar.filter(function (e) { return e.node; }).length)] : []; } },
+            { q: "Πόσα αρχεία (όχι φάκελοι) έχει το αντίγραφο;", a: function (st) { var s = vsh(st), r = s && node(s, ["backup.tar.gz"]); return r && r.n.tar ? [String(r.n.tar.filter(function (e) { return e.node; }).length)] : []; } },
             { q: "Τι σημαίνει το x στο tar -xzvf;", a: [/εξαγ|βγαλ|βγαζ|αποσυμπ|extract|ανοιγ/] },
-            { q: "Η κατάληξη ενός συμπιεσμένου tar", a: [".tar.gz", "tar.gz", ".tgz"] }
+            { q: "Γιατί σώθηκε η μέρα; Πού ήταν το αντίγραφο;", a: [/home|σπιτι|αρχικ|εξω|εκτος|backup|~/] }
           ] },
         { id: "e10k", type: "quiz", tag: "Εύκολο", title: "Βοήθεια από την κοινότητα",
           desc: "Το Linux δεν έχει «τηλέφωνο υποστήριξης»: έχει κάτι καλύτερο, εκατομμύρια χρήστες που απαντούν. Και εδώ μετράει να ρωτάς σωστά (θυμήσου την ΤΝ του Εργαστηρίου 7).",
@@ -4168,14 +4141,15 @@
             { q: "Μια απάντηση λέει: curl … | sudo bash από άγνωστο site", opts: ["όχι χωρίς να διαβάσεις τι κάνει: τρέχει άγνωστο κώδικα ως root", "ναι, αφού έχει πολλά likes"], a: "όχι χωρίς να διαβάσεις τι κάνει: τρέχει άγνωστο κώδικα ως root" },
             { q: "Η επίσημη τεκμηρίωση του Ubuntu", opts: ["help.ubuntu.com", "ένα τυχαίο βίντεο"], a: "help.ubuntu.com" }
           ] },
-        { id: "e10l", type: "term", os: "linux", tag: "Ο στόχος", title: "Χρήστης, ιδιωτικός φάκελος, αντίγραφο", setup: vmSetup,
-          desc: "Το παραδοτέο, όλα μαζί: ένας δεύτερος χρήστης, ένας ιδιωτικός φάκελος (700), ένα .tar.gz αντίγραφό του που διαβάζεις μόνο εσύ (600), και η «απόδειξη» στο ergasia10.txt.",
-          steps: [
-            { t: "Φτιάξε έναν δεύτερο χρήστη (όποιο όνομα θες)", hint: ["sudo adduser nikos"], check: function (s) { return !!newUser(s); } },
-            { t: "Ο idiotiko με τουλάχιστον ένα αρχείο, μόνο για σένα (700)", hint: ["mkdir idiotiko", 'echo "σημειώσεις" > idiotiko/simeioseis.txt', "chmod 700 idiotiko"], check: function (s) { var r = node(s, ["idiotiko"]); return !!r && r.n.t === "d" && countFiles(r) > 0 && (modeOf(s, ["idiotiko"]) & 511) === 448; } },
-            { t: "Αντίγραφό του στο backup_idiotiko.tar.gz", hint: ["tar -czvf backup_idiotiko.tar.gz idiotiko"], check: function (s) { var r = node(s, ["backup_idiotiko.tar.gz"]); return !!(r && r.n.tar && r.n.gz && r.n.tar.some(function (e) { return e.node; })); } },
-            { t: "Κάνε και το αντίγραφο ιδιωτικό (600)", hint: ["chmod 600 backup_idiotiko.tar.gz"], check: function (s) { return (modeOf(s, ["backup_idiotiko.tar.gz"]) & 511) === 384; } },
-            { t: "Γράψε την «απόδειξη» στο ergasia10.txt", hint: ["ls -l > ergasia10.txt", "ls -l /home >> ergasia10.txt"], check: function (s) {
+        { id: "e10l", type: "vm", preset: "goal", tag: "Ο στόχος", title: "Χρήστης, ιδιωτικός φάκελος, αντίγραφο",
+          desc: "Το παραδοτέο, όλα μαζί στη VM: ένας δεύτερος χρήστης, ένας ιδιωτικός φάκελος (700), ένα .tar.gz αντίγραφό του που διαβάζεις μόνο εσύ (600), και η «απόδειξη» στο ergasia10.txt. Με εντολές ή με κλικ, όπως θες. Ο κωδικός είναι owl.",
+          missions: [
+            { t: "Φτιάξε έναν δεύτερο χρήστη (όποιο όνομα θες)", hint: "sudo adduser nikos", check: function (st) { var s = vsh(st); return !!s && !!newUser(s); } },
+            { t: "Ο idiotiko με τουλάχιστον ένα αρχείο, μόνο για σένα (700)", hint: 'mkdir idiotiko → echo "σημειώσεις" > idiotiko/simeioseis.txt → chmod 700 idiotiko', check: function (st) { var s = vsh(st), r = s && node(s, ["idiotiko"]); return !!r && r.n.t === "d" && countFiles(r) > 0 && (modeOf(s, ["idiotiko"]) & 511) === 448; } },
+            { t: "Αντίγραφό του στο backup_idiotiko.tar.gz", hint: "tar -czvf backup_idiotiko.tar.gz idiotiko", check: function (st) { var s = vsh(st), r = s && node(s, ["backup_idiotiko.tar.gz"]); return !!(r && r.n.tar && r.n.gz && r.n.tar.some(function (e) { return e.node; })); } },
+            { t: "Κάνε και το αντίγραφο ιδιωτικό (600)", hint: "chmod 600 backup_idiotiko.tar.gz (ή ⓘ Ιδιότητες στα Αρχεία)", check: function (st) { var s = vsh(st); return !!s && (modeOf(s, ["backup_idiotiko.tar.gz"]) & 511) === 384; } },
+            { t: "Γράψε την «απόδειξη» στο ergasia10.txt", hint: "cd ~ → ls -l > ergasia10.txt → ls -l /home >> ergasia10.txt", check: function (st) {
+              var s = vsh(st); if (!s) return false;
               var ls = fileLines(s, ["ergasia10.txt"]), u = newUser(s);
               return ls.some(function (l) { return /^drwx------ .* idiotiko$/.test(l); }) && ls.some(function (l) { return /^-rw------- .* backup_idiotiko\.tar\.gz$/.test(l); }) && !!u && ls.some(function (l) { return /^d/.test(l) && new RegExp(" " + u + "$").test(l); }); } }
           ],
@@ -4399,7 +4373,7 @@
     e7i: ["7", [13]], e7j: ["7", [15]], e7k: ["7", [17]],
     e8a: ["8", [3]], e8vm: ["8", [5, 6, 7, 8]], e8snap: ["8", [9]], e8clone: ["8", [10]], e8win: ["8", [11]], e8faults: ["8", [12]],
     e9desk: ["9", [3, 4, 5, 6, 7]], e9disk: ["9", [8]], e9users: ["9", [9]], e9net: ["9", [10]], e9tidy: ["9", [11]], e9update: ["9", [12]], e9b: ["9", [5]],
-    e10a: ["10", [3]], e10b: ["10", [5]], e10c: ["10", [5]], e10d: ["10", [5]], e10e: ["10", [8]], e10f: ["10", [10]], e10g: ["10", [10]], e10h: ["10", [13]], e10i: ["10", [15]], e10j: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]],
+    e10a: ["10", [3]], e10b: ["10", [5]], e10perm: ["10", [5]], e10sudo: ["10", [8, 10]], e10apt: ["10", [13]], e10proc: ["10", [15]], e10tar: ["10", [17]], e10k: ["10", [19]], e10l: ["10", [21]],
     e11a: ["11", [3, 12]], e11room: ["11", [4, 5]], e11net: ["11", [6, 7]], e11ha: ["11", [8, 9]], e11b: ["11", [4, 10, 13]]
   };
   function refHTML(e) {
@@ -5008,7 +4982,42 @@
     });
   }
 
+  // ================= το τερματικό ΜΕΣΑ στην προσομοίωση VirtualBox (vmsim.js, Εργαστήριο 10) =================
+  // Το vmsim κρατά ένα κέλυφος (sim) στο guest.sh και τα Αρχεία δουλεύουν πάνω στο ίδιο s.root:
+  // ό,τι αλλάζει η εντολή φαίνεται αμέσως στο γραφικό περιβάλλον, και το αντίστροφο.
+  function reviveDates(n) {
+    if (!n) return;
+    if (typeof n.m === "string") n.m = new Date(n.m);
+    if (n.tar) n.tar.forEach(function (e) { if (typeof e.m === "string") e.m = new Date(e.m); if (e.node) reviveDates(e.node); });
+    if (n.t === "d") for (var k in n.c) reviveDates(n.c[k]);
+  }
+  var SHELL = {
+    create: function (fn) {
+      var s = newSim("linux");
+      vmSetup(s); s.after = null;
+      if (fn) fn(s, { D: D, F: F, oct: oct, home: at(s, s.home).n, launch: function (name, extra) { return launch(s, name, extra); } });
+      return s;
+    },
+    revive: function (s) { reviveDates(s.root); s.busy = false; s.after = null; s.as = null; return s; },   // μετά το JSON του localStorage
+    run: function (s, line) { runLine(s, line, null); },
+    stop: function (s) { if (s.busy) { clearTimeout(s.timer); s.busy = false; print(s, "^C"); } },
+    prompt: function (s) { return promptHTML(s); },
+    complete: function (s, v) { return completeVal(s, v); },
+    // μπορεί ο χρήστης who να κάνει bits (4 r, 2 w, 1 x · π.χ. 5 = r και x) στο path;
+    can: function (s, path, bits, who) {
+      var prev = s.as; s.as = who || USER;
+      try { return [4, 2, 1].every(function (b) { return !(bits & b) || !lAccess(s, path, b); }); } finally { s.as = prev; }
+    },
+    info: function (s, path) { var r = at(s, path); return r ? { perms: perms(r.n, r.p), mode: lMode(r.n, r.p) & 511, own: lOwn(r.n, r.p), grp: lGrp(r.n, r.p) } : null; },
+    chmod: function (s, path, mode) { var r = at(s, path); if (r) r.n.mode = mode; },
+    users: function (s) { return lUsers(s); },
+    pkgs: function (s) { return Object.keys(PKGS).map(function (k) { return { name: k, ver: PKGS[k][0], repo: PKGS[k][3], d: PKGS[k][4], on: pkgOn(s, k) }; }); },
+    kill: function (s, p) { kill(s, p); },
+    user: USER
+  };
+
   window.LAB = {
+    shell: SHELL,
     render: render,
     missions: MISSIONS,
     lessons: LESSONS,
